@@ -2,8 +2,10 @@ import type { ParseFailure } from "../parse/types.ts";
 import type { Op, Operations, Reply } from "./protocol.ts";
 
 export class AnalystError extends Error {
-  constructor(readonly reason: ParseFailure | "internal") {
+  readonly reason: ParseFailure | "internal";
+  constructor(reason: ParseFailure | "internal") {
     super(reason);
+    this.reason = reason;
     this.name = "AnalystError";
   }
 }

@@ -23,8 +23,10 @@ export const MAX_BYTES = 200 * 1024 * 1024;
 export type ParseFailure = "too-big" | "unknown-format" | "empty" | "bad-zip";
 
 export class ParseError extends Error {
-  constructor(readonly reason: ParseFailure) {
+  readonly reason: ParseFailure;
+  constructor(reason: ParseFailure) {
     super(reason);
+    this.reason = reason;
     this.name = "ParseError";
   }
 }

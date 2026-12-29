@@ -7,10 +7,12 @@ import worker from "../../worker/index.js";
 /** The slice of the D1 API that worker/index.js uses, backed by an in-memory SQLite database. */
 class Statement {
   private args: SQLInputValue[] = [];
-  constructor(
-    private readonly db: DatabaseSync,
-    private readonly sql: string,
-  ) {}
+  private readonly db: DatabaseSync;
+  private readonly sql: string;
+  constructor(db: DatabaseSync, sql: string) {
+    this.db = db;
+    this.sql = sql;
+  }
   bind(...args: SQLInputValue[]): Statement {
     const next = new Statement(this.db, this.sql);
     next.args = args;
