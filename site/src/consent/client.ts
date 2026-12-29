@@ -54,7 +54,8 @@ async function call<T>(
   throw new RoomError(REASONS[reply.status] ?? (reply.status >= 500 ? "offline" : "rejected"), data?.error);
 }
 
-/** Everything the server is ever sent: salted hashes, a salted signature, a threshold, choices and keys. */
+// Everything the server is ever sent: salted hashes, a salted signature, a threshold, choices and keys.
+
 /** `minhash` is the uploader's signature: from then on, an answer needs one that is close enough. */
 export const createRoom = (members: string[], threshold: number, minhash: number[]): Promise<CreatedRoom> =>
   call("POST", "/api/rooms", { members, threshold, minhash });

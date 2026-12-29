@@ -18,7 +18,9 @@ test("a file that is not a chat gets a clear explanation", async ({ page }) => {
     mimeType: "text/plain",
     buffer: Buffer.from("shopping list\nmilk\n"),
   });
-  await expect(page.getByRole("status")).toContainText("doesn't look like a WhatsApp or Telegram export");
+  await expect(page.getByRole("region", { name: "Drop your chat export" }).getByRole("status")).toContainText(
+    "doesn't look like a WhatsApp or Telegram export",
+  );
 });
 
 /** Writes a WhatsApp export of at least `bytes` bytes and returns how many messages it holds. */
@@ -67,6 +69,8 @@ test("an export above 200 MB is refused before it is read", async ({ page }, inf
   await writeChat(path, 201 * MB);
   await page.goto("/");
   await page.locator("#export-file").setInputFiles(path);
-  await expect(page.getByRole("status")).toContainText("larger than 200 MB");
+  await expect(page.getByRole("region", { name: "Drop your chat export" }).getByRole("status")).toContainText(
+    "larger than 200 MB",
+  );
   await rm(path);
 });
