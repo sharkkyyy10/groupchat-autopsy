@@ -8,16 +8,23 @@ import { fill, h } from "./dom.ts";
 import { describeChat, explain } from "./intake.ts";
 import { session } from "./session.ts";
 
-export const explainRoom = (error: unknown): string =>
-  error instanceof RoomError ? t().roomErrors[error.reason] : explain(error);
+/** The chat has too few different messages to tell members from strangers. */
+export class TooShort extends Error {}
+
+export const explainRoom = (error: unknown): string => {
+  if (error instanceof TooShort) return t().tooShort;
+  return error instanceof RoomError ? t().roomErrors[error.reason] : explain(error);
+};
 
 /** Opens a room for this chat, records the uploader's own yes, and stores the export encrypted. */
 async function openRoom(names: string[], me: string | null, threshold: number): Promise<void> {
   const salt = newSalt();
+  const signature = await session.analyst.run("sign", { salt });
+  if (!signature) throw new TooShort();
   const hashes = await Promise.all(names.map((name) => memberHash(salt, name)));
-  const room = await createRoom(hashes, threshold);
+  const room = await createRoom(hashes, threshold, signature);
   try {
-    if (me !== null) await sendChoice(room.id, await memberHash(salt, me), "in");
+    if (me !== null) await sendChoice(room.id, await memberHash(salt, me), "in", signature);
   } catch (error) {
     await deleteRoom(room.id, room.adminKey).catch(() => {});
     throw error;

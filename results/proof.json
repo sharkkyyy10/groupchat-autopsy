@@ -1,0 +1,26 @@
+{
+  "what": "Overlap of 128-value signatures on synthetic chats of 600 messages. Accepted at 0.5 or more.",
+  "sameChat": {
+    "about": "The same chat as iOS, Android and US exports, each missing its own random 10% of the messages.",
+    "pairs": 180,
+    "lowest": 0.6875,
+    "mean": 0.8229,
+    "meanEstimationError": 0.0259
+  },
+  "differentChats": {
+    "pairs": 1770,
+    "highest": 0.0156
+  },
+  "theory": {
+    "about": "Exact binomial chance of being accepted, by how much of the two histories is really the same.",
+    "acceptedAt": {
+      "0.1": 3.17e-30,
+      "0.3": 0.00000171,
+      "0.4": 0.0138,
+      "0.5": 0.535,
+      "0.6": 0.991,
+      "0.7": 1,
+      "0.8": 1
+    }
+  }
+}

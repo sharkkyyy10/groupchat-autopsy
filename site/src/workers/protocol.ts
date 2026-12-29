@@ -23,6 +23,8 @@ export interface Operations {
   /** Loads the export saved earlier, or null when there is none this key can open. */
   restore: { input: { key: Uint8Array<ArrayBuffer> }; output: ChatSummary | null };
   forget: { input: null; output: null };
+  /** The chat's salted signature for the proof of shared history, or null when the chat is too short. */
+  sign: { input: { salt: string }; output: number[] | null };
   analyze: { input: { choices: Choices }; output: Report };
 }
 export type Op = keyof Operations;

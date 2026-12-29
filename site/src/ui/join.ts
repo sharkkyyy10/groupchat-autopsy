@@ -1,10 +1,12 @@
 import { type Choice, RoomError, sendChoice } from "../consent/client.ts";
 import { memberHash } from "../consent/hash.ts";
 import { type Invite, readInvite } from "../consent/room.ts";
-import { t } from "../i18n.ts";
+import { int } from "../format.ts";
+import { lang, t } from "../i18n.ts";
 import type { Page } from "../router.ts";
 import { fill, h, link } from "./dom.ts";
-import { explainRoom } from "./setup.ts";
+import { session } from "./session.ts";
+import { explainRoom, TooShort } from "./setup.ts";
 
 export const joinPage: Page = (leaving) => {
   const s = t();
@@ -72,6 +74,7 @@ function form(invite: Invite, done: () => void): HTMLElement {
       h("label", { for: `choice-${value}` }, title),
       h("p", { id: `about-${value}`, class: "small" }, text),
     );
+  const proof = exportField(invite.salt);
   const status = h("div", { class: "status", role: "status" });
   const send = h("button", { class: "primary", type: "submit" }, s.joinSend);
   const el = h(
@@ -86,6 +89,7 @@ function form(invite: Invite, done: () => void): HTMLElement {
       option("anon", s.choiceAnon, s.choiceAnonText),
       option("out", s.choiceOut, s.choiceOutText),
     ),
+    proof.element,
     send,
     status,
   );
@@ -103,9 +107,14 @@ function form(invite: Invite, done: () => void): HTMLElement {
       fill(status, h("p", { class: "error" }, s.joinNeedChoice));
       return;
     }
+    const signature = proof.signature();
+    if (!signature) {
+      fill(status, h("p", { class: "error" }, s.joinNeedExport));
+      return;
+    }
     send.disabled = true;
     try {
-      await sendChoice(invite.id, await memberHash(invite.salt, name), choice);
+      await sendChoice(invite.id, await memberHash(invite.salt, name), choice, signature);
       done();
     } catch (error) {
       fill(status, h("p", { class: "error" }, explainRoom(error)));
@@ -113,4 +122,51 @@ function form(invite: Invite, done: () => void): HTMLElement {
     }
   });
   return el;
+}
+
+/** Lets a member open their own export. It is read and reduced to a signature here; the file goes nowhere. */
+function exportField(salt: string): { element: HTMLElement; signature: () => number[] | null } {
+  const s = t();
+  let signature: number[] | null = null;
+  const note = h("div", { class: "status", role: "status" });
+  const file = h("input", {
+    type: "file",
+    id: "own-export",
+    accept: ".txt,.zip,.json",
+    "aria-describedby": "about-export",
+  });
+  file.addEventListener("change", async () => {
+    signature = null;
+    const chosen = file.files?.[0];
+    if (!chosen) return fill(note);
+    fill(note, s.reading(0));
+    try {
+      const chat = await session.analyst.run("load", { file: chosen }, (share) =>
+        fill(note, s.reading(Math.round(share * 100))),
+      );
+      const signed = await session.analyst.run("sign", { salt });
+      // A newer choice may have arrived while this one was being read.
+      if (file.files?.[0] !== chosen) return;
+      if (!signed) throw new TooShort();
+      signature = signed;
+      fill(note, s.joinExportReady(int(chat.messages, lang())));
+    } catch (error) {
+      fill(note, h("p", { class: "error" }, explainRoom(error)));
+    }
+  });
+  const element = h(
+    "div",
+    { class: "proof stack" },
+    h("label", { for: "own-export" }, s.joinExport),
+    h("p", { id: "about-export", class: "small" }, s.joinExportText),
+    file,
+    note,
+    h(
+      "details",
+      {},
+      h("summary", {}, s.howExport),
+      h("ul", {}, h("li", {}, s.exportWhatsApp), h("li", {}, s.exportTelegram)),
+    ),
+  );
+  return { element, signature: () => signature };
 }

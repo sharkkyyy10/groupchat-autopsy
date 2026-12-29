@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { answer, openRoom } from "./helpers.ts";
+import { answer, openOwnExport, openRoom } from "./helpers.ts";
 
 test("the report opens only once enough members agree, and respects every choice", async ({
   page,
@@ -81,8 +81,9 @@ test("deleting the room removes it from the server and the export from the brows
   await guest.goto(link);
   await guest.getByLabel("Who are you in this chat?").selectOption("Sam");
   await guest.getByLabel("Yes, count me in").check();
+  await openOwnExport(guest);
   await guest.getByRole("button", { name: "Send my answer" }).click();
-  await expect(guest.getByRole("status")).toContainText("no longer exists");
+  await expect(guest.locator(".join > .status")).toContainText("no longer exists");
 });
 
 test("no request ever carries the salt or a name", async ({ page, browser }) => {
@@ -98,11 +99,12 @@ test("no request ever carries the salt or a name", async ({ page, browser }) => 
   await guest.goto(link);
   await guest.getByLabel("Who are you in this chat?").selectOption("Sam");
   await guest.getByLabel("Yes, count me in").check();
+  await openOwnExport(guest);
   await guest.getByRole("button", { name: "Send my answer" }).click();
   await expect(guest.getByRole("heading", { name: "Your answer is in" })).toBeVisible();
   expect(seen.some((r) => r.includes("/consent"))).toBe(true);
   for (const request of seen)
-    for (const secret of [salt, "Maya", "Priya", "&n="]) expect(request).not.toContain(secret);
+    for (const secret of [salt, "Maya", "Priya", "&n=", "lasagna"]) expect(request).not.toContain(secret);
 });
 
 test("no answer is chosen in advance", async ({ page, browser }) => {
@@ -112,10 +114,43 @@ test("no answer is chosen in advance", async ({ page, browser }) => {
   await expect(guest.getByRole("radio", { checked: true })).toHaveCount(0);
   await guest.getByLabel("Who are you in this chat?").selectOption("Sam");
   await guest.getByRole("button", { name: "Send my answer" }).click();
-  await expect(guest.getByRole("status")).toHaveText("Pick one of the three answers.");
+  await expect(guest.locator(".join > .status")).toHaveText("Pick one of the three answers.");
 });
 
 test("a damaged invite is explained", async ({ page }) => {
   await page.goto("/join#r=oops");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("This invite link is incomplete");
+});
+
+test("the invite link is not enough: a stranger's chat is refused, and so is no chat", async ({
+  page,
+  browser,
+}) => {
+  const link = await openRoom(page);
+  const guest = await (await browser.newContext()).newPage();
+  await guest.goto(link);
+  await guest.getByLabel("Who are you in this chat?").selectOption("Sam");
+  await guest.getByLabel("Yes, count me in").check();
+  const send = guest.getByRole("button", { name: "Send my answer" });
+  await send.click();
+  const status = guest.locator(".join > .status");
+  await expect(status).toContainText("Open your own export");
+
+  const other = Array.from(
+    { length: 200 },
+    (_, i) => `01/02/2025, 10:00 - Sam: an unrelated remark number ${i}`,
+  ).join("\n");
+  await guest
+    .getByLabel("Your own export of this chat")
+    .setInputFiles({ name: "other.txt", mimeType: "text/plain", buffer: Buffer.from(other) });
+  await expect(guest.locator(".proof")).toContainText("200 messages read");
+  await send.click();
+  await expect(status).toContainText("Your export doesn't match this group");
+
+  // The same person with the right chat gets through, and the refused try left no answer.
+  await page.getByRole("button", { name: "Check for answers" }).click();
+  await expect(page.locator(".count")).toHaveText("1 of 3 people have said yes");
+  await openOwnExport(guest);
+  await send.click();
+  await expect(guest.getByRole("heading", { name: "Your answer is in" })).toBeVisible();
 });

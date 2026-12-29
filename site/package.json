@@ -14,6 +14,7 @@
     "lint": "biome check .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "results": "node tools/results.ts",
     "og": "node tools/og.ts",
     "e2e": "playwright test",
     "check": "npm run lint && npm run typecheck && npm run test && npm run build && npm run e2e"

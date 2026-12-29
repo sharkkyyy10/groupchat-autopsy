@@ -54,14 +54,19 @@ async function call<T>(
   throw new RoomError(REASONS[reply.status] ?? (reply.status >= 500 ? "offline" : "rejected"), data?.error);
 }
 
-/** Everything the server is ever sent: salted hashes, a threshold, choices and keys. */
-export const createRoom = (members: string[], threshold: number): Promise<CreatedRoom> =>
-  call("POST", "/api/rooms", { members, threshold });
+/** Everything the server is ever sent: salted hashes, a salted signature, a threshold, choices and keys. */
+/** `minhash` is the uploader's signature: from then on, an answer needs one that is close enough. */
+export const createRoom = (members: string[], threshold: number, minhash: number[]): Promise<CreatedRoom> =>
+  call("POST", "/api/rooms", { members, threshold, minhash });
 
 export const readRoom = (id: string): Promise<RoomView> => call("GET", `/api/rooms/${id}`);
 
-export const sendChoice = (id: string, hash: string, choice: Choice): Promise<RoomView> =>
-  call("POST", `/api/rooms/${id}/consent`, { memberHash: hash, choice });
+export const sendChoice = (
+  id: string,
+  memberHash: string,
+  choice: Choice,
+  minhash: number[],
+): Promise<RoomView> => call("POST", `/api/rooms/${id}/consent`, { memberHash, choice, minhash });
 
 export const deleteRoom = (id: string, adminKey: string): Promise<{ deleted: true }> =>
   call("DELETE", `/api/rooms/${id}`, undefined, { "x-admin-key": adminKey });

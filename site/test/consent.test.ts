@@ -60,11 +60,12 @@ describe("what the server is sent", () => {
       return edgeFetch(edge.env, new Request(`https://edge.test${path}`, init));
     });
     const salt = newSalt();
+    const signature = Array.from({ length: 128 }, (_, i) => i);
     const names = ["Léa", "Marcus", "Priyanka"];
     const hashes = await Promise.all(names.map((n) => memberHash(salt, n)));
-    const room = await createRoom(hashes, 2);
-    await sendChoice(room.id, hashes[0] as string, "in");
-    expect((await sendChoice(room.id, hashes[1] as string, "anon")).unlocked).toBe(true);
+    const room = await createRoom(hashes, 2, signature);
+    await sendChoice(room.id, hashes[0] as string, "in", signature);
+    expect((await sendChoice(room.id, hashes[1] as string, "anon", signature)).unlocked).toBe(true);
     expect((await readRoom(room.id)).consents).toHaveLength(2);
     await deleteRoom(room.id, room.adminKey);
     await expect(readRoom(room.id)).rejects.toMatchObject({ reason: "gone" });

@@ -82,3 +82,34 @@ export function randomChat(seed: number, size?: number): Message[] {
   }
   return out;
 }
+
+const two = (n: number) => String(n).padStart(2, "0");
+
+/** Writes messages the way each phone exports them, with that phone's date style, marks and media placeholder. */
+export function exportAs(style: "ios" | "android" | "us", messages: Message[]): string {
+  return messages
+    .map(({ t, author, text, kind }) => {
+      const d = new Date(t);
+      const [y, mo, da, h, mi] = [
+        d.getUTCFullYear(),
+        d.getUTCMonth() + 1,
+        d.getUTCDate(),
+        d.getUTCHours(),
+        two(d.getUTCMinutes()),
+      ];
+      const half = `${h % 12 || 12}:${mi} ${h < 12 ? "AM" : "PM"}`;
+      if (style === "ios")
+        return `[${two(da)}/${two(mo)}/${y}, ${two(h)}:${mi}:${two(d.getUTCSeconds())}] ${author}: ${kind === "media" ? "\u200eimage omitted" : text}`;
+      const body = `${author}: ${kind === "media" ? "<Media omitted>" : text}`;
+      return style === "android"
+        ? `${two(da)}/${two(mo)}/${y}, ${two(h)}:${mi} - ${body}`
+        : `${mo}/${da}/${y % 100}, ${half} - ${body}`;
+    })
+    .join("\n");
+}
+
+/** Drops each message with the given probability, as deleted messages do. */
+export function lose(messages: Message[], share: number, seed: number): Message[] {
+  const next = mulberry32(seed);
+  return messages.filter(() => next() / 2 ** 32 >= share);
+}

@@ -1,3 +1,4 @@
+import { minhash } from "../consent/minhash.ts";
 import { forgetExport, openSaved, saveExport } from "../consent/store.ts";
 import { type ByteStream, openExport, parseStream } from "../parse/detect.ts";
 import { type Parsed, ParseError } from "../parse/types.ts";
@@ -43,6 +44,9 @@ async function handle(request: Request): Promise<Operations[Request["op"]]["outp
     case "forget":
       await forgetExport();
       return null;
+    case "sign":
+      if (!chat) throw new Error("no chat loaded");
+      return minhash(chat.messages, request.input.salt);
     case "analyze":
       if (!chat) throw new Error("no chat loaded");
       return buildReport(chat.messages, request.input.choices);

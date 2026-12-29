@@ -31,7 +31,8 @@ export const en = {
   roomErrors: {
     gone: "This room no longer exists. It was deleted, or its 7 days are over.",
     limit: "This network has opened 20 rooms today, which is the limit. Try again tomorrow.",
-    mismatch: "The room doesn't accept this answer.",
+    mismatch:
+      "Your export doesn't match this group. Open the export of the same group chat, with as much of its history as you have.",
     rejected: "The server refused the request. Reload the page and try again.",
     offline: "The server can't be reached. Check your connection and try again.",
   },
@@ -46,6 +47,7 @@ export const en = {
   onlyTop: (n: number) =>
     `This is a very large group. The ${n} most active people are invited and everyone else is left out.`,
   tooFew: "A group needs at least two people who wrote something.",
+  tooShort: "This chat has too few messages to tell its members from strangers.",
   createRoom: "Create the invite link",
   creating: "Creating the room…",
   otherFile: "Use another file",
@@ -94,6 +96,11 @@ export const en = {
   choiceOut: "No, leave me out",
   choiceOutText: "None of your messages are counted.",
   joinSilence: "If you don't answer, your name is hidden.",
+  joinExport: "Your own export of this chat",
+  joinExportText:
+    "It shows that you are in the group: holding the link is not enough. It is read on this device and never uploaded. Only 128 scrambled numbers are sent.",
+  joinExportReady: (messages: string) => `${messages} messages read on this device.`,
+  joinNeedExport: "Open your own export of the chat to continue.",
   joinSend: "Send my answer",
   joinDone: "Your answer is in",
   joinDoneText: "You can change it with the same link until the room is closed.",
@@ -204,7 +211,10 @@ export const en = {
         "You drop the export",
         "It is read in your browser. Until the group agrees, you only see who is in the chat and how long it is.",
       ],
-      ["You share one link", "Each member answers yes, yes without my name, or no. Nobody needs an account."],
+      [
+        "You share one link",
+        "Each member opens their own export to show they are in the chat, then answers yes, yes without my name, or no. No accounts.",
+      ],
       [
         "Enough people say yes",
         "You choose how many, 60% unless you change it. Below that number the report stays locked.",
@@ -219,6 +229,8 @@ export const en = {
     title: "Honest limits",
     items: [
       "The lock is a promise this page keeps. Whoever holds the export already has the messages and could use another tool.",
+      "The proof shows that someone has the chat, not which member they are. A member could answer under another member's name.",
+      "Someone who joined late may hold too little of the history to pass. About half of it has to match. The creator can still leave them out by hand.",
       "In a small group, people may guess who “Member A” is.",
       "A quiet member may read everything. Exports hold no read receipts, so the report never claims to know.",
       "An answer means a message within 10 minutes of someone else's. Two conversations at once can be mixed up.",
@@ -282,6 +294,7 @@ export const en = {
         [
           "One code per member: a SHA-256 hash of the salt and the name.",
           "The answer given for each code: in, out or anonymous.",
+          "128 numbers that sketch the chat's history, scrambled with the salt. New answers are compared with them, and the server never gives them out.",
           "How many people must say yes, how many members there are, and when the room ends.",
           "A hash of the key that lets the creator delete the room.",
         ],

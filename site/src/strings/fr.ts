@@ -34,7 +34,8 @@ export const fr: Strings = {
   roomErrors: {
     gone: "Ce salon n'existe plus. Il a été supprimé, ou ses 7 jours sont écoulés.",
     limit: "Ce réseau a ouvert 20 salons aujourd'hui, c'est la limite. Réessayez demain.",
-    mismatch: "Le salon n'accepte pas cette réponse.",
+    mismatch:
+      "Votre export ne correspond pas à ce groupe. Ouvrez l'export de la même discussion, avec tout l'historique que vous avez.",
     rejected: "Le serveur a refusé la demande. Rechargez la page et réessayez.",
     offline: "Le serveur est injoignable. Vérifiez votre connexion et réessayez.",
   },
@@ -49,6 +50,7 @@ export const fr: Strings = {
   onlyTop: (n) =>
     `C'est un très grand groupe. Les ${n} personnes les plus actives sont invitées, les autres ne sont pas comptées.`,
   tooFew: "Il faut au moins deux personnes qui ont écrit quelque chose.",
+  tooShort: "Cette discussion a trop peu de messages pour distinguer ses membres des inconnus.",
   createRoom: "Créer le lien d'invitation",
   creating: "Création du salon…",
   otherFile: "Prendre un autre fichier",
@@ -97,6 +99,11 @@ export const fr: Strings = {
   choiceOut: "Non, sans moi",
   choiceOutText: "Aucun de vos messages n'est compté.",
   joinSilence: "Si vous ne répondez pas, votre nom est masqué.",
+  joinExport: "Votre propre export de cette discussion",
+  joinExportText:
+    "Il montre que vous faites partie du groupe : avoir le lien ne suffit pas. Il est lu sur cet appareil et n'est jamais envoyé. Seuls 128 nombres brouillés partent.",
+  joinExportReady: (messages) => `${messages} messages lus sur cet appareil.`,
+  joinNeedExport: "Ouvrez votre propre export de la discussion pour continuer.",
   joinSend: "Envoyer ma réponse",
   joinDone: "Votre réponse est enregistrée",
   joinDoneText: "Vous pouvez la changer avec le même lien jusqu'à la fermeture du salon.",
@@ -209,7 +216,7 @@ export const fr: Strings = {
       ],
       [
         "Vous partagez un lien",
-        "Chaque membre répond oui, oui sans mon nom, ou non. Personne n'a besoin de compte.",
+        "Chaque membre ouvre son propre export pour montrer sa présence dans la discussion, puis répond oui, oui sans mon nom, ou non. Sans compte.",
       ],
       [
         "Assez de personnes disent oui",
@@ -225,6 +232,8 @@ export const fr: Strings = {
     title: "Limites, en toute franchise",
     items: [
       "Le verrou est une promesse que cette page tient. La personne qui a l'export a déjà les messages et pourrait utiliser un autre outil.",
+      "La preuve montre que quelqu'un a la discussion, pas de quel membre il s'agit. Un membre pourrait répondre sous le nom d'un autre.",
+      "Une personne arrivée tard a peut-être trop peu d'historique pour passer. Environ la moitié doit correspondre. La personne qui a créé le salon peut toujours la retirer à la main.",
       "Dans un petit groupe, on peut deviner qui est « Membre A ».",
       "Un membre discret lit peut-être tout. Les exports ne contiennent pas d'accusés de lecture, donc le rapport ne prétend jamais le savoir.",
       "Une réponse est un message envoyé dans les 10 minutes après celui de quelqu'un d'autre. Deux conversations en même temps peuvent se mélanger.",
@@ -288,6 +297,7 @@ export const fr: Strings = {
         [
           "Un code par membre : une empreinte SHA-256 du sel et du nom.",
           "La réponse donnée pour chaque code : oui, non ou anonyme.",
+          "128 nombres qui résument l'historique, brouillés avec le sel. Les nouvelles réponses leur sont comparées, et le serveur ne les donne jamais.",
           "Le nombre de oui nécessaires, le nombre de membres et la date de fin du salon.",
           "Une empreinte de la clé qui permet de supprimer le salon.",
         ],
