@@ -55,17 +55,67 @@ function hash(word: string): number {
   return h;
 }
 
+/** Every text message as a list of word numbers, so words are cut and compared as strings only once. */
+interface Lexicon {
+  words: string[];
+  hashes: number[];
+  /** 0: ends a phrase, 1: allowed inside one, 2: may also begin or end one. */
+  role: number[];
+  /** Word numbers of all messages in a row; message i ends before `ends[i]`. */
+  tokens: Int32Array;
+  ends: Int32Array;
+}
+
+function readWords(entries: Entry[]): Lexicon {
+  const ids = new Map<string, number>();
+  const lexicon: Lexicon = {
+    words: [],
+    hashes: [],
+    role: [],
+    tokens: new Int32Array(1024),
+    ends: new Int32Array(entries.length),
+  };
+  let used = 0;
+  entries.forEach((e, i) => {
+    for (const word of e.media ? [] : words(e.text)) {
+      let id = ids.get(word);
+      if (id === undefined) {
+        id = lexicon.words.length;
+        ids.set(word, id);
+        lexicon.words.push(word);
+        lexicon.hashes.push(hash(word));
+        lexicon.role.push(isContent(word) ? 2 : /\d/.test(word) || !STARTS_WORD.test(word) ? 0 : 1);
+      }
+      if (used === lexicon.tokens.length) {
+        const larger = new Int32Array(used * 2);
+        larger.set(lexicon.tokens);
+        lexicon.tokens = larger;
+      }
+      lexicon.tokens[used++] = id;
+    }
+    lexicon.ends[i] = used;
+  });
+  return lexicon;
+}
+
 /**
  * Calls `visit` for each phrase of 2 to 4 words that begins and ends with a content word. Stop-words are only allowed
  * inside, so "pineapple on pizza" stays readable and "on the" never counts.
  */
-function phrases(tokens: string[], visit: (start: number, end: number) => void): void {
-  for (let i = 0; i < tokens.length - 1; i++) {
-    if (!isContent(tokens[i] as string)) continue;
-    for (let j = i + 1; j < Math.min(i + 4, tokens.length); j++) {
-      const word = tokens[j] as string;
-      if (/\d/.test(word) || !STARTS_WORD.test(word)) break;
-      if (isContent(word)) visit(i, j + 1);
+function phrases(
+  { tokens, ends, role, hashes }: Lexicon,
+  message: number,
+  visit: (start: number, end: number, hash: number) => void,
+): void {
+  const end = ends[message] as number;
+  for (let i = message > 0 ? (ends[message - 1] as number) : 0; i < end - 1; i++) {
+    if (role[tokens[i] as number] !== 2) continue;
+    let h = hashes[tokens[i] as number] as number;
+    for (let j = i + 1; j < i + 4 && j < end; j++) {
+      const id = tokens[j] as number;
+      if (role[id] === 0) break;
+      h = Math.imul(h ^ (h >>> 15), 0x5bd1e995) ^ (hashes[id] as number);
+      if (role[id] === 2) visit(i, j + 1, h);
     }
   }
 }
@@ -100,45 +150,43 @@ class DayFilter {
   }
 }
 
-const phraseHash = (hashes: number[], start: number, end: number): number => {
-  let h = end - start;
-  for (let i = start; i < end; i++) h = Math.imul(h ^ (hashes[i] as number), 0x5bd1e995) + (h >>> 13);
-  return h;
-};
-
 export function runningJokes(chat: Chat, limit = 8): Joke[] {
   const { entries, secrets } = chat;
   if (entries.length === 0) return [];
   const first = Math.floor((entries[0] as Entry).t / DAY);
   const last = Math.floor((entries[entries.length - 1] as Entry).t / DAY);
-  const filter = new DayFilter(entries.length);
   const dayOf = (e: Entry) => Math.floor(e.t / DAY) - first + 1;
-  for (const e of entries) {
-    if (e.media) continue;
-    const tokens = words(e.text);
-    if (tokens.length < 2) continue;
-    const hashes = tokens.map(hash);
-    phrases(tokens, (i, j) => filter.add(phraseHash(hashes, i, j), dayOf(e)));
-  }
+  const lexicon = readWords(entries);
+  const filter = new DayFilter(entries.length);
+  entries.forEach((e, i) => {
+    const day = dayOf(e);
+    phrases(lexicon, i, (_, __, h) => filter.add(h, day));
+  });
 
-  const found = new Map<string, { days: number[]; who: Set<number>; size: number }>();
-  for (const e of entries) {
-    if (e.media) continue;
-    const tokens = words(e.text);
-    if (tokens.length < 2) continue;
-    const hashes = tokens.map(hash);
-    phrases(tokens, (i, j) => {
-      if (!filter.may(phraseHash(hashes, i, j))) return;
-      const phrase = tokens.slice(i, j).join(" ");
-      let row = found.get(phrase);
+  // Phrases that passed, under a key made of their word numbers. The day list stays in order because messages are.
+  const rows = new Map<string, { days: number[]; who: Set<number>; ids: number[] }>();
+  entries.forEach((e, i) => {
+    const day = dayOf(e);
+    phrases(lexicon, i, (start, end, h) => {
+      if (!filter.may(h)) return;
+      const { tokens } = lexicon;
+      let key = `${tokens[start]}`;
+      for (let k = start + 1; k < end; k++) key += ` ${tokens[k]}`;
+      let row = rows.get(key);
       if (!row) {
-        row = { days: [], who: new Set(), size: j - i };
-        found.set(phrase, row);
+        row = { days: [], who: new Set(), ids: [...tokens.subarray(start, end)] };
+        rows.set(key, row);
       }
-      row.days.push(dayOf(e));
+      row.days.push(day);
       row.who.add(e.who);
     });
-  }
+  });
+  const found = new Map(
+    [...rows.values()].map(({ days, who, ids }) => [
+      ids.map((id) => lexicon.words[id]).join(" "),
+      { days, who, size: ids.length },
+    ]),
+  );
 
   for (const [phrase, row] of found)
     if (new Set(row.days).size < MIN_DAYS || exposes(phrase, secrets) || blockedWord(phrase))
@@ -219,6 +267,23 @@ export const exposes = (phrase: string, secrets: Set<string>): boolean =>
 const LAUGH =
   /^(?:(?:ha|ah){2,}h?a?|(?:he|eh){2,}h?e?|(?:hi|ih){2,}h?i?|(?:ja|aj){2,}j?a?|(?:je){2,}|(?:ke){2,}|(?:xa){2,}|(?:lo){2,}l?)$/;
 
+/** Cheap test for a message that may hold a stretched word: a character three times, or two characters twice. */
+function mayStretch(text: string): boolean {
+  const low = text.toLowerCase();
+  let a = 0;
+  let b = 0;
+  let c = 0;
+  for (let i = 0; i < low.length; i++) {
+    const d = low.charCodeAt(i);
+    // Below "A" there are only digits, spaces and punctuation.
+    if (d > 64 && b === d && (c === d || (a === c && c > 64))) return true;
+    a = b;
+    b = c;
+    c = d;
+  }
+  return false;
+}
+
 /** "mdrrrr" → "mdr", "hahahaha" → "haha", "lololol" → "lol". Null for a word that is not stretched. */
 export function unstretch(word: string): string | null {
   const flat = word.replace(/(\p{L})\1{2,}/gu, "$1");
@@ -234,7 +299,7 @@ export function unstretch(word: string): string | null {
 export function stretches(chat: Chat, limit = 5): Stretch[] {
   const found = new Map<string, { count: number; longest: string; longestBy: number; by: number[] }>();
   for (const e of chat.entries) {
-    if (e.media) continue;
+    if (e.media || !mayStretch(e.text)) continue;
     for (const word of words(e.text)) {
       if (word.length < 4 || /[\d'-]/.test(word)) continue;
       const form = unstretch(word);

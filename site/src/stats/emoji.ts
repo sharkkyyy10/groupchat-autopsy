@@ -10,10 +10,15 @@ export interface EmojiUse {
 
 const CANDIDATE = /[\u00a9\u00ae\u203c-\u3299\ud83c-\ud83e]/;
 const EMOJI = /\p{RGI_Emoji}/gv;
+/** Stretches of text that can hold an emoji. The exact pattern is slow, so it only runs on these. */
+const RUN =
+  /(?:[\u00a9\u00ae\u203c-\u3299]|\u200d|\ufe0f|\u20e3|[#*0-9](?=\ufe0f)|[\ud83c-\ud83e][\udc00-\udfff]|\udb40[\udc00-\udfff])+/g;
 const TONE = /[\u{1f3fb}-\u{1f3ff}]/gu;
 
 export const emojiIn = (text: string): string[] =>
-  CANDIDATE.test(text) ? (text.match(EMOJI) ?? []).map((e) => e.replace(TONE, "")) : [];
+  CANDIDATE.test(text)
+    ? (text.match(RUN) ?? []).flatMap((run) => (run.match(EMOJI) ?? []).map((e) => e.replace(TONE, "")))
+    : [];
 
 export function emojiUse(chat: Chat): EmojiUse[] {
   const rows = chat.members.map(() => ({ counts: new Map<string, number>(), marks: 0, texts: 0 }));

@@ -1,0 +1,12 @@
+{
+  "what": "One run on a synthetic export just under the size limit, in Node on one core.",
+  "machine": "11th Gen Intel(R) Core(TM) i7-11850H @ 2.50GHz, Node 22.23.5",
+  "megabytes": 195,
+  "messages": 3160000,
+  "seconds": {
+    "read": 11.8,
+    "sign": 13.8,
+    "report": 29.8
+  },
+  "peakMemoryMegabytes": 2891
+}
