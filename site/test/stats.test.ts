@@ -215,7 +215,7 @@ describe("running jokes", () => {
     };
     for (const [word, form] of Object.entries(cases)) expect([word, unstretch(word)]).toEqual([word, form]);
     expect(stretches(chat(...days([1, 2], "Ann", "mdrrrr"), ...days([3], "Bob", "mdrrrrrrr")))).toEqual([
-      { form: "mdr", count: 3, longest: "mdrrrrrrr", by: 0 },
+      { form: "mdr", count: 3, longest: "mdrrrrrrr", letters: 9, longestBy: 1, by: 0 },
     ]);
   });
   it("matches blocked words at word starts only", () => {

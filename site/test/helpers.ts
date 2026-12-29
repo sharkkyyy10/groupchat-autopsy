@@ -53,7 +53,7 @@ export function randomChat(seed: number, size?: number): Message[] {
   const people = names.map((name) => ({
     name,
     weight: rnd() ** 3 + 0.01,
-    words: 1 + int(14),
+    words: 1 + int(24),
     media: rnd() * 0.3,
     emoji: rnd() * 0.5,
     loud: rnd() * 0.5,

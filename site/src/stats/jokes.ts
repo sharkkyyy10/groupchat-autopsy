@@ -18,6 +18,9 @@ export interface Stretch {
   form: string;
   count: number;
   longest: string;
+  /** Length of the longest one, which `longest` may shorten, and the first member to reach it. */
+  letters: number;
+  longestBy: number;
   /** Member who stretches it most. */
   by: number;
 }
@@ -217,7 +220,7 @@ export function unstretch(word: string): string | null {
 }
 
 export function stretches(chat: Chat, limit = 5): Stretch[] {
-  const found = new Map<string, { count: number; longest: string; by: number[] }>();
+  const found = new Map<string, { count: number; longest: string; longestBy: number; by: number[] }>();
   for (const e of chat.entries) {
     if (e.media) continue;
     for (const word of words(e.text)) {
@@ -227,20 +230,25 @@ export function stretches(chat: Chat, limit = 5): Stretch[] {
         continue;
       let row = found.get(form);
       if (!row) {
-        row = { count: 0, longest: "", by: chat.members.map(() => 0) };
+        row = { count: 0, longest: "", longestBy: 0, by: chat.members.map(() => 0) };
         found.set(form, row);
       }
       row.count++;
-      if (word.length > row.longest.length) row.longest = word;
+      if (word.length > row.longest.length) {
+        row.longest = word;
+        row.longestBy = e.who;
+      }
       row.by[e.who] = (row.by[e.who] as number) + 1;
     }
   }
   return [...found]
     .filter(([form, { count }]) => count >= 3 && !blockedWord(form))
-    .map(([form, { count, longest, by }]) => ({
+    .map(([form, { count, longest, longestBy, by }]) => ({
       form,
       count,
       longest: longest.length > 24 ? `${longest.slice(0, 23)}…` : longest,
+      letters: longest.length,
+      longestBy,
       by: by.indexOf(Math.max(...by)),
     }))
     .sort((a, b) => b.count - a.count || compareNames(a.form, b.form))
