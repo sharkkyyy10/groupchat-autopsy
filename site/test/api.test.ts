@@ -92,6 +92,16 @@ describe("rooms", () => {
     expect((await consent(id, hash(1), "in")).status).toBe(404);
   });
 
+  it("leave nothing behind once they expire and the next room is opened", async () => {
+    const old = await room();
+    await consent(old.id, hash(1), "in");
+    edge.db.prepare("UPDATE rooms SET expires_at = 1").run();
+    const next = await room();
+    await consent(next.id, hash(2), "in");
+    for (const table of ["members", "consents"])
+      expect(edge.db.prepare(`SELECT DISTINCT room_id FROM ${table}`).all()).toEqual([{ room_id: next.id }]);
+  });
+
   it("are limited to 20 a day per address, and the address is not stored", async () => {
     for (let i = 0; i < 20; i++) await room();
     expect((await call("POST", "/api/rooms", { members })).status).toBe(429);

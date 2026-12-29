@@ -110,7 +110,13 @@ async function api(request, env, url) {
     const ip = request.headers.get("cf-connecting-ip") || "0.0.0.0";
     const day = Math.floor(now() / 86400);
     const ipHash = await sha256hex(`${ip}|${day}|rooms`);
-    await db.prepare("DELETE FROM rooms WHERE expires_at < ?1").bind(now()).run();
+    const expired = "SELECT id FROM rooms WHERE expires_at < ?1";
+    const cutoff = now();
+    await db.batch([
+      db.prepare(`DELETE FROM consents WHERE room_id IN (${expired})`).bind(cutoff),
+      db.prepare(`DELETE FROM members WHERE room_id IN (${expired})`).bind(cutoff),
+      db.prepare("DELETE FROM rooms WHERE expires_at < ?1").bind(cutoff),
+    ]);
     await db.prepare("DELETE FROM ip_hits WHERE day < ?1").bind(day).run();
     const hits = await db.prepare("SELECT n FROM ip_hits WHERE ip_hash = ?1 AND day = ?2").bind(ipHash, day).first();
     if (hits && hits.n >= ROOMS_PER_IP_PER_DAY) return bad("daily room limit reached", 429);
