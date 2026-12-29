@@ -1,0 +1,15 @@
+{
+  "what": "Share of synthetic bonds the drift radar lists as fading. Groups of four, eight quarters, 400 groups per row.",
+  "fadingFast": {
+    "about": "Answers become 35% less likely every quarter.",
+    "listed": 1
+  },
+  "fadingSlowly": {
+    "about": "Answers become 20% less likely every quarter.",
+    "listed": 0.965
+  },
+  "stable": {
+    "about": "Nothing changes, so every listing is a false alarm.",
+    "listed": 0.03
+  }
+}

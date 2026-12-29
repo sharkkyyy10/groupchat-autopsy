@@ -2,7 +2,7 @@ import { day, int } from "../format.ts";
 import { lang, t } from "../i18n.ts";
 import { motionAllowed } from "../motion.ts";
 import { memberColour } from "../render/palette.ts";
-import { SolarSystem } from "../render/solar.ts";
+import { type Fading, SolarSystem } from "../render/solar.ts";
 import { type Scene, scenes } from "../render/timelapse.ts";
 import type { MemberReport, Report } from "../stats/report.ts";
 import { h } from "./dom.ts";
@@ -10,7 +10,7 @@ import { h } from "./dom.ts";
 /** The solar system with its controls: a quarter scrubber, pause, and one button per member. */
 export function solarFigure(
   report: Report,
-  options: { source: string; leaving?: AbortSignal | undefined },
+  options: { source: string; leaving?: AbortSignal | undefined; fading?: Fading },
 ): HTMLElement {
   const s = t();
   const l = lang();
@@ -22,7 +22,7 @@ export function solarFigure(
     "aria-label": s.solar.describe(report.members.length),
   });
   const planets = report.members.map((m) => ({ name: m.name, medianHour: m.medianHour }));
-  const system = new SolarSystem(canvas, planets, steps[all] as Scene, options.leaving);
+  const system = new SolarSystem(canvas, planets, steps[all] as Scene, options.fading, options.leaving);
 
   let current = all;
   let selected = -1;
@@ -120,7 +120,14 @@ export function solarFigure(
     ),
     detail,
     h("div", { class: "chips", role: "group", "aria-label": s.solar.members }, ...buttons),
-    h("figcaption", { class: "small" }, s.solar.caption, " ", options.source),
+    h(
+      "figcaption",
+      { class: "small" },
+      s.solar.caption,
+      " ",
+      options.fading?.to.length ? `${s.solar.fading} ` : null,
+      options.source,
+    ),
   );
 }
 

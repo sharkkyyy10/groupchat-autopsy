@@ -104,10 +104,15 @@ export const roomPage: Page = (leaving) => {
           chat.members.map((m) => m.name),
           s.alias,
         );
-        const report = await session.analyst.run("analyze", { choices });
+        const { report, fading } = await session.analyst.run("analyze", { choices, me: ticket.me });
         if (deleted) return;
         fill(status);
-        fill(body, report.members.length < 2 ? h("p", {}, s.nobodyLeft) : reportView(report, leaving));
+        fill(
+          body,
+          report.members.length < 2
+            ? h("p", {}, s.nobodyLeft)
+            : reportView(report, { leaving, fading: __MOONSHOT__ ? fading : [], me: ticket.me }),
+        );
       } catch (error) {
         fill(status, h("p", { class: "error" }, explainRoom(error)));
       }

@@ -119,6 +119,7 @@ export const fr: Strings = {
   demoSource:
     "Source : la discussion de démonstration, 4 000 messages synthétiques. Aucune de ces personnes n'existe.",
   solar: {
+    fading: "La ligne pointillée est un de vos liens qui s'estompe. Elle n'est visible que par vous.",
     describe: (n) => `Le groupe sous forme de système solaire de ${n} planètes, une par personne`,
     wholeChat: "Tout",
     time: "Moment",
@@ -187,6 +188,22 @@ export const fr: Strings = {
       why: "Le plus de mots par message.",
       line: (v) => `${v} mots par message en moyenne.`,
     },
+  },
+  reunion: {
+    title: "Radar des liens",
+    private:
+      "Ceci n'est visible que par vous. Il s'agit de vos propres liens, jamais de ceux des autres, et rien n'apparaît sur les cartes.",
+    used: (name, minutes) => `${name} et vous aviez l'habitude de vous répondre en ${minutes} min environ.`,
+    counts: (a, before, b, after) => `${a} : ${before} réponses. ${b} : ${after}.`,
+    since: (months) => `La dernière remonte à ${months} mois.`,
+    chart: (name) => `Force du lien entre vous et ${name}, par trimestre`,
+    axis: "réponses par message, par trimestre",
+    nudge: "Un petit signe, si le cœur vous en dit",
+    template: (name) => `Coucou ${name}, je pensais à toi. Comment vas-tu ? Un café bientôt ?`,
+    copy: "Copier le message",
+    never: "Rien n'est envoyé à votre place.",
+    method:
+      "Un lien est signalé quand ses réponses, rapportées à ce que vous écrivez l'un et l'autre, baissent sur au moins quatre trimestres (test de Mann-Kendall, p < 0,05). Il peut se tromper : on se parle aussi ailleurs.",
   },
   report: {
     title: (n) => `La forme de ${n} personnes`,
@@ -276,6 +293,13 @@ export const fr: Strings = {
         "https://petsymposium.org/popets/2026/popets-2026-0080.php",
         " (2026).",
       ],
+      [
+        "Le radar des liens s'appuie sur la recherche sur la force des liens dans les réseaux sociaux, comme ",
+        "Gilbert et Karahalios",
+        "https://doi.org/10.1145/1518701.1518736",
+        " (2009).",
+      ],
+      ["Son test de tendance vient de ", "Mann", "https://doi.org/10.2307/1907187", " (1945) et de Kendall."],
     ],
   },
   privacy: {

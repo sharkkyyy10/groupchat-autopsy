@@ -228,6 +228,9 @@ textarea {
   align-items: center;
   padding-block: 40px 64px;
 }
+.hero.top {
+  align-items: start;
+}
 @media (max-width: 860px) {
   .hero {
     grid-template-columns: minmax(0, 1fr);
@@ -607,4 +610,29 @@ thead th {
 }
 .bar button.plain {
   font-weight: 400;
+}
+.reunion .tag {
+  --fill: var(--rose);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 24px 48px;
+}
+.reunion textarea {
+  width: 100%;
+  resize: vertical;
+}
+.reunion svg {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+}
+.reunion rect {
+  fill: var(--ink);
+}
+.reunion line {
+  stroke: var(--ink);
+}
+.reunion text {
+  font: 500 13px var(--mono);
+  fill: var(--ink);
 }

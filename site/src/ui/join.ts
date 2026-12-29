@@ -40,7 +40,7 @@ export const joinPage: Page = (leaving) => {
   ask();
   return h(
     "div",
-    { class: "wrap hero" },
+    { class: "wrap hero top" },
     h(
       "div",
       { class: "stack" },

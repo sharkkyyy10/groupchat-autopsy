@@ -1,6 +1,6 @@
 import type { Format, ParseFailure } from "../parse/types.ts";
 import type { Choices } from "../stats/chat.ts";
-import type { Report } from "../stats/report.ts";
+import type { Analysis } from "../stats/report.ts";
 
 export interface MemberCount {
   name: string;
@@ -25,7 +25,7 @@ export interface Operations {
   forget: { input: null; output: null };
   /** The chat's salted signature for the proof of shared history, or null when the chat is too short. */
   sign: { input: { salt: string }; output: number[] | null };
-  analyze: { input: { choices: Choices }; output: Report };
+  analyze: { input: { choices: Choices; me: string | null }; output: Analysis };
 }
 export type Op = keyof Operations;
 

@@ -3,19 +3,26 @@ import { lang, t } from "../i18n.ts";
 import { buildCards, type Card, HEIGHT, WIDTH } from "../render/cards.ts";
 import { memberColour } from "../render/palette.ts";
 import { canShare, download, loadFonts, toPng } from "../render/png.ts";
+import type { FadingBond } from "../stats/drift.ts";
 import { phrase, pickInsights } from "../stats/insights.ts";
 import type { MemberReport, Report } from "../stats/report.ts";
 import { h } from "./dom.ts";
+import { reunion } from "./reunion.ts";
 import { solarFigure, sourceNote } from "./solar.ts";
 
-export function reportView(report: Report, leaving?: AbortSignal): HTMLElement {
+export function reportView(
+  report: Report,
+  { leaving, fading, me }: { leaving: AbortSignal; fading: FadingBond[]; me: string | null },
+): HTMLElement {
   const s = t();
+  const own = { me: report.members.findIndex((m) => m.name === me), to: fading.map((b) => b.who) };
   return h(
     "div",
     { class: "report stack" },
     h("h1", {}, s.report.title(report.members.length)),
-    solarFigure(report, { source: sourceNote(report), leaving }),
+    solarFigure(report, { source: sourceNote(report), leaving, fading: own }),
     findings(report),
+    fading.length > 0 && reunion(fading),
     cards(report),
     numbers(report),
   );

@@ -9,6 +9,13 @@ export interface Planet {
   medianHour: number;
 }
 
+/** The uploader's own fading bonds: these planets slowly drift outwards. Only ever drawn on the uploader's screen. */
+export interface Fading {
+  me: number;
+  to: number[];
+}
+const DRIFT = 0.3;
+
 interface Body {
   size: number;
   orbit: number;
@@ -29,6 +36,8 @@ export class SolarSystem {
   private readonly pulls: Map<string, number> = new Map();
   private scene: Scene;
   private selected = -1;
+  private readonly fading: Fading;
+  private drift = 0;
   private frame = 0;
   private last = 0;
   private visible = false;
@@ -36,7 +45,15 @@ export class SolarSystem {
   private height = 0;
   paused = !motionAllowed();
 
-  constructor(canvas: HTMLCanvasElement, planets: Planet[], scene: Scene, leaving?: AbortSignal) {
+  constructor(
+    canvas: HTMLCanvasElement,
+    planets: Planet[],
+    scene: Scene,
+    fading: Fading = { me: -1, to: [] },
+    leaving?: AbortSignal,
+  ) {
+    this.fading = fading;
+    if (this.paused) this.drift = DRIFT;
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d") as CanvasRenderingContext2D;
     this.planets = planets;
@@ -136,6 +153,7 @@ export class SolarSystem {
       this.bodies.forEach((b, i) => {
         b.angle += (seconds * 2 * Math.PI) / lapSeconds((this.planets[i] as Planet).medianHour);
       });
+      this.drift = Math.min(DRIFT, this.drift + seconds * 0.02);
       this.settle(1 - Math.exp(-seconds * 4));
       this.draw();
       this.frame = requestAnimationFrame(tick);
@@ -155,8 +173,9 @@ export class SolarSystem {
     ctx.clearRect(0, 0, width, height);
     ctx.lineCap = "round";
 
-    for (const b of bodies) {
-      const r = inner + (outer - inner) * b.orbit;
+    for (const [i, b] of bodies.entries()) {
+      const away = this.fading.to.includes(i) ? this.drift : 0;
+      const r = inner + (outer - inner) * Math.min(1, b.orbit + away);
       b.x = cx + r * wide * Math.cos(b.angle);
       b.y = cy + r * tall * Math.sin(b.angle);
       ctx.beginPath();
@@ -176,6 +195,18 @@ export class SolarSystem {
       ctx.lineWidth = 0.5 + 6 * pull;
       ctx.stroke();
     }
+    ctx.setLineDash([4, 8]);
+    for (const i of this.fading.to) {
+      const [a, b] = [bodies[this.fading.me], bodies[i]];
+      if (!a || !b) continue;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.strokeStyle = "#F2B8B5";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
     // The group's shared centre.
     ctx.beginPath();
     ctx.arc(cx, cy, inner * 0.3, 0, Math.PI * 2);

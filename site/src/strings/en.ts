@@ -116,6 +116,7 @@ export const en = {
   demoTitle: "Six invented people, two years of messages",
   demoSource: "Source: the synthetic demo chat, 4,000 messages. None of these people exist.",
   solar: {
+    fading: "The dashed line is a bond of yours that is fading. Only you see it.",
     describe: (n: number) => `The group as a solar system with ${n} planets, one per person`,
     wholeChat: "Whole chat",
     time: "Moment in time",
@@ -185,6 +186,24 @@ export const en = {
       why: "Most words per message.",
       line: (v: string) => `${v} words per message on average.`,
     },
+  },
+  reunion: {
+    title: "Drift radar",
+    private:
+      "Only you see this. It covers your own bonds, never those between other people, and it is not on any card.",
+    used: (name: string, minutes: string) =>
+      `You and ${name} used to answer each other within about ${minutes} min.`,
+    counts: (a: string, before: string, b: string, after: string) =>
+      `${a}: ${before} answers. ${b}: ${after}.`,
+    since: (months: string) => `It's been ${months} months since the last one.`,
+    chart: (name: string) => `Strength of the bond between you and ${name}, per quarter`,
+    axis: "answers per message, by quarter",
+    nudge: "A nudge, if you feel like it",
+    template: (name: string) => `Hey ${name}, I was just thinking about you. How have you been? Coffee soon?`,
+    copy: "Copy the message",
+    never: "Nothing is sent for you.",
+    method:
+      "A bond is listed when its answers, relative to how much you both write, fall over at least four quarters (Mann–Kendall test, p < 0.05). It can be wrong: people also talk elsewhere.",
   },
   report: {
     title: (n: number) => `The shape of ${n} people`,
@@ -273,6 +292,13 @@ export const en = {
         "https://petsymposium.org/popets/2026/popets-2026-0080.php",
         " (2026).",
       ],
+      [
+        "The drift radar builds on research into tie strength in social networks, such as ",
+        "Gilbert and Karahalios",
+        "https://doi.org/10.1145/1518701.1518736",
+        " (2009).",
+      ],
+      ["Its trend test comes from ", "Mann", "https://doi.org/10.2307/1907187", " (1945) and Kendall."],
     ] as [string, string, string, string][],
   },
   privacy: {

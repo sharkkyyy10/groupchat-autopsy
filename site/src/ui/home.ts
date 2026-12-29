@@ -18,7 +18,7 @@ function demoFigure(leaving: AbortSignal): HTMLElement {
   void (async () => {
     const file = await (await fetch(DEMO_URL)).blob();
     await analyst.run("load", { file });
-    const report = await analyst.run("analyze", { choices: { out: [], hidden: {} } });
+    const { report } = await analyst.run("analyze", { choices: { out: [], hidden: {} }, me: null });
     if (!leaving.aborted) slot.replaceWith(solarFigure(report, { source: s.demoSource, leaving }));
   })()
     .catch(() => slot.remove())
