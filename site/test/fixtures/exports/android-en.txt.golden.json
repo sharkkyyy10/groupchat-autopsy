@@ -1,0 +1,12 @@
+{"format":"whatsapp","messages":[
+["2025-03-05T18:00:00","system","","Messages and calls are end-to-end encrypted. Tap to learn more."],
+["2025-03-05T18:00:00","system","","Omar created group \"Trip: Rome\""],
+["2025-03-05T18:01:00","system","","Omar added Lin"],
+["2025-03-05T18:02:00","text","Omar","tickets booked"],
+["2025-03-05T18:03:00","media","Lin",""],
+["2025-03-17T07:30:00","media","Lin",""],
+["2025-03-17T07:31:00","system","","Omar changed the subject from \"Trip: Rome\" to \"Trip: Naples\""],
+["2025-03-17T07:32:00","text","Omar","I changed the group description: look"],
+["2025-03-17T07:33:00","text","Lin","see you"],
+["2025-03-17T07:34:00","system","","Lin left"]
+]}

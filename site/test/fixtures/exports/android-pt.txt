@@ -1,0 +1,4 @@
+01/02/2025 10:00 - As mensagens e ligações são protegidas com a criptografia de ponta a ponta.
+01/02/2025 10:01 - João: Bom dia
+01/02/2025 10:02 - Bia: <Mídia oculta>
+28/02/2025 10:03 - João: imagem ocultada

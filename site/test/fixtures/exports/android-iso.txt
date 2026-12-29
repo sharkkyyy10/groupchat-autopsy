@@ -1,0 +1,4 @@
+2026-01-05, 07:00 - Aki: ISO dates
+2026-01-05, 07:01 - Bo: immagine omessa
+2026-01-31, 07:02 - Aki: @⁨Bo⁩ look: it works
+2026-01-31, 25:99 - not a header

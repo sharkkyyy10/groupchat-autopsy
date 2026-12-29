@@ -1,0 +1,7 @@
+{"format":"telegram","messages":[
+["2025-06-01T10:00:00","system","Rae","create_group",1],
+["2025-06-01T10:01:00","text","Rae","hello",2],
+["2025-06-01T10:02:05","text","Sol","see https://example.org for more",3,2],
+["2025-06-01T10:03:00","media","Rae","",4],
+["2025-06-01T10:04:00","text","Deleted account 77","gone",5]
+]}

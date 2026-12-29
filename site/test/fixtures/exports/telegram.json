@@ -1,0 +1,52 @@
+{
+  "name": "Night Owls",
+  "type": "private_group",
+  "id": 1234,
+  "messages": [
+    {
+      "id": 1,
+      "type": "service",
+      "date": "2025-06-01T10:00:00",
+      "date_unixtime": "1748764800",
+      "actor": "Rae",
+      "actor_id": "user1",
+      "action": "create_group",
+      "title": "Night Owls",
+      "text": ""
+    },
+    {
+      "id": 2,
+      "type": "message",
+      "date": "2025-06-01T10:01:00",
+      "from": "Rae",
+      "from_id": "user1",
+      "text": "hello"
+    },
+    {
+      "id": 3,
+      "type": "message",
+      "date": "2025-06-01T10:02:05",
+      "from": "Sol",
+      "from_id": "user2",
+      "reply_to_message_id": 2,
+      "text": ["see ", { "type": "link", "text": "https://example.org" }, " for more"]
+    },
+    {
+      "id": 4,
+      "type": "message",
+      "date": "2025-06-01T10:03:00",
+      "from": "Rae",
+      "from_id": "user1",
+      "photo": "(File not included)",
+      "text": ""
+    },
+    {
+      "id": 5,
+      "type": "message",
+      "date": "2025-06-01T10:04:00",
+      "from": null,
+      "from_id": "user77",
+      "text": "gone"
+    }
+  ]
+}
