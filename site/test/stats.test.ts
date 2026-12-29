@@ -176,6 +176,13 @@ describe("running jokes", () => {
     ];
     expect(runningJokes(chat(...mostlyShort)).map((j) => j.phrase)).toEqual(["blue kayak"]);
   });
+  it("lists a joke once, not its fragments", () => {
+    const lines = [
+      ...days([1, 2, 3, 4, 5, 6, 7], "Ann", "captain blue kayak"),
+      ...days([8, 9, 10, 11, 12], "Bob", "hail captain"),
+    ];
+    expect(runningJokes(chat(...lines)).map((j) => j.phrase)).toEqual(["captain blue kayak"]);
+  });
   it("allows stop-words inside a phrase but not at its ends", () => {
     expect(
       runningJokes(chat(...days([1, 2, 3, 4, 5], "Ann", "it is pineapple on pizza for me"))).map(

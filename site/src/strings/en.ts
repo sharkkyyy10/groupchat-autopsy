@@ -35,7 +35,7 @@ export const en = {
     rejected: "The server refused the request. Reload the page and try again.",
     offline: "The server can't be reached. Check your connection and try again.",
   },
-  setupTitle: "First, the group decides",
+  setupTitle: "Now the group decides",
   setupText:
     "Nothing is worked out until enough people say yes. Create a room, then share its link in the group.",
   whoAreYou: "Which one is you?",
@@ -101,7 +101,7 @@ export const en = {
   joinBroken: "This invite link is incomplete",
   joinBrokenText: "Ask for the link again, and open all of it, including everything after the # sign.",
   joinNeedChoice: "Pick one of the three answers.",
-  joinNeedName: "Pick your name first.",
+  joinNeedName: "Pick your name to continue.",
   weekdays: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
   weekdaysShort: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
   sourceNote: (messages: string, from: string, to: string) =>
@@ -194,6 +194,124 @@ export const en = {
     answers: "Answers",
     minutes: "Median minutes",
     repliesNote: "An answer is a message within 10 minutes of someone else's, or an explicit reply.",
+  },
+  language: "Français",
+  privacyLink: "Privacy",
+  how: {
+    title: "How it works",
+    steps: [
+      [
+        "You drop the export",
+        "It is read in your browser. Until the group agrees, you only see who is in the chat and how long it is.",
+      ],
+      ["You share one link", "Each member answers yes, yes without my name, or no. Nobody needs an account."],
+      [
+        "Enough people say yes",
+        "You choose how many, 60% unless you change it. Below that number the report stays locked.",
+      ],
+      [
+        "The report opens",
+        "People who said no are left out of every statistic. People who asked for it, or never answered, appear as “Member A”.",
+      ],
+    ] as [string, string][],
+  },
+  limits: {
+    title: "Honest limits",
+    items: [
+      "The lock is a promise this page keeps. Whoever holds the export already has the messages and could use another tool.",
+      "In a small group, people may guess who “Member A” is.",
+      "A quiet member may read everything. Exports hold no read receipts, so the report never claims to know.",
+      "An answer means a message within 10 minutes of someone else's. Two conversations at once can be mixed up.",
+      "The jokes card shows phrases of two to four words from the chat. Look at it before you share it.",
+      "Roles are formulas, not judgements. They describe one export, not a friendship.",
+    ],
+  },
+  prior: {
+    title: "What it builds on",
+    novelty:
+      "In our searches (last repeated in December 2026) we found no tool that checks membership by sketching the shared message history, which is an observation, not proof that none exists.",
+    items: [
+      [
+        "Chat statistics apps, of which there are many, such as ",
+        "WhatsAnalyze",
+        "https://www.whatsanalyze.com",
+        ".",
+      ],
+      [
+        "Open-source chat analysers, such as ",
+        "Chatistics",
+        "https://github.com/MasterScrat/Chatistics",
+        ".",
+      ],
+      [
+        "Cryptographic proofs of group membership: ",
+        "the Signal Private Group System",
+        "https://eprint.iacr.org/2019/1416",
+        " (2019).",
+      ],
+      [
+        "Patents on the same subject, such as ",
+        "US 12437052",
+        "https://patents.google.com/patent/US12437052B2/en",
+        ", proving membership using cryptographic identities.",
+      ],
+      [
+        "Admission by reputation in secure messengers: ",
+        "Practical Semi-Open Chat Groups",
+        "https://petsymposium.org/popets/2026/popets-2026-0080.php",
+        " (2026).",
+      ],
+    ] as [string, string, string, string][],
+  },
+  privacy: {
+    title: "What is stored, and what never is",
+    intro:
+      "Short version: messages and names never reach the server. It only learns that some anonymous codes said yes or no.",
+    sections: [
+      [
+        "Never sent to the server",
+        [
+          "The export, or any message in it.",
+          "The names of the members. They are in the invite link, after the # sign, and browsers don't send that part.",
+          "The salt that would allow someone to check a guessed name against a code. It is in the same part of the link.",
+          "The report and the cards. Both are made on your device.",
+        ],
+      ],
+      [
+        "Stored on the server for a room",
+        [
+          "One code per member: a SHA-256 hash of the salt and the name.",
+          "The answer given for each code: in, out or anonymous.",
+          "How many people must say yes, how many members there are, and when the room ends.",
+          "A hash of the key that lets the creator delete the room.",
+        ],
+      ],
+      [
+        "How long",
+        [
+          "The creator can delete a room at any time. Everything about it is erased at once.",
+          "After 7 days a room can no longer be opened. Its data is erased the next time anyone creates a room.",
+          "To limit abuse, the server counts how many rooms a network address opens per day, under a hash that changes daily. Counts from past days are erased the next time anyone creates a room.",
+        ],
+      ],
+      [
+        "Kept in the creator's browser",
+        [
+          "An encrypted copy of the export, so a reload doesn't lose it. Its key is gone once the tab is closed.",
+          "The room's link, its delete key and the members' names, until the room is deleted or 7 days have passed.",
+          "The language you picked.",
+        ],
+      ],
+      [
+        "Good to know",
+        [
+          "Anyone with the invite link can read the members' names. Share it only in the group.",
+          "Codes can be checked by someone who has the link, so a member could see how a particular person answered.",
+          "The site runs on Cloudflare, which handles the technical data of every visit, such as network addresses.",
+          "There are no cookies, no accounts, no analytics and no third-party scripts.",
+        ],
+      ],
+    ] as [string, string[]][],
   },
   footer: "MIT licensed. Your export stays on your device.",
   notFound: "There is no page here.",

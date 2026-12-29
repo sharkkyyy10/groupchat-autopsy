@@ -60,7 +60,7 @@ export const PHRASES: Record<Trigger, [string, string][]> = {
       "{n} discussions ont commencé avec {name}. Personne n'a allumé plus d'étincelles.",
     ],
     [
-      "First to speak after a long silence: {name}, {n} times.",
+      "Who breaks a long silence? {name}, {n} times.",
       "La première voix après un long silence : {name}, {n} fois.",
     ],
     [
@@ -308,7 +308,7 @@ export const PHRASES: Record<Trigger, [string, string][]> = {
       "Bonjour de la part de {name} : {percent} % de messages avant 9 h.",
     ],
     [
-      "The first coffee of the chat is {name}'s: {percent}% of messages before 9.",
+      "The chat's morning coffee is {name}'s: {percent}% of messages before 9.",
       "Le premier café de la conversation, c'est {name} : {percent} % de messages avant 9 h.",
     ],
     [

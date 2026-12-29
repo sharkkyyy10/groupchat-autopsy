@@ -3,6 +3,7 @@ import { t } from "../i18n.ts";
 import type { Page } from "../router.ts";
 import { Analyst } from "../workers/client.ts";
 import type { ChatSummary } from "../workers/protocol.ts";
+import { about } from "./about.ts";
 import { fill, h, link } from "./dom.ts";
 import { DEMO_URL, intake } from "./intake.ts";
 import { session } from "./session.ts";
@@ -53,5 +54,5 @@ export const homePage: Page = (leaving) => {
     ),
     slot,
   );
-  return h("div", {}, hero, demoFigure(leaving));
+  return h("div", {}, hero, demoFigure(leaving), about());
 };

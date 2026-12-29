@@ -556,3 +556,55 @@ thead th {
   vertical-align: middle;
   margin-right: 8px;
 }
+.about > section,
+.pair {
+  margin-top: 80px;
+}
+.about section > * + * {
+  margin-top: 16px;
+}
+.steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 24px 40px;
+  max-width: none;
+  padding: 0;
+  list-style-position: inside;
+}
+.steps li::marker {
+  font: 500 1rem var(--mono);
+}
+.steps li > * + * {
+  margin-top: 8px;
+}
+.steps h3 {
+  margin-top: 4px;
+}
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 64px 56px;
+}
+.about ul,
+.privacy ul {
+  padding-left: 20px;
+}
+.about li + li,
+.privacy li + li {
+  margin-top: 8px;
+}
+.steps li + li {
+  margin-top: 0;
+}
+.privacy > * + * {
+  margin-top: 16px;
+}
+.privacy section {
+  margin-top: 40px;
+}
+.privacy ul {
+  margin-top: 12px;
+}
+.bar button.plain {
+  font-weight: 400;
+}

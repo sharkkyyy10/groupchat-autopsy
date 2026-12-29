@@ -178,6 +178,7 @@ export function runningJokes(chat: Chat, limit = 8): Joke[] {
       };
     })
     .sort((a, b) => score(b) - score(a) || compareNames(a.phrase, b.phrase))
+    .filter(freshWords())
     .slice(0, limit)
     .map(({ surprise: _, ...joke }) => joke);
 }
@@ -189,6 +190,17 @@ export function runningJokes(chat: Chat, limit = 8): Joke[] {
  */
 const score = (j: Joke & { surprise: number }) =>
   j.surprise * Math.log2(1 + j.count) * (j.voices > 1 ? 1 : 0.5);
+
+/** Keeps a phrase only if no better one shares a word with it, so one joke does not fill the card with its fragments. */
+function freshWords(): (joke: Joke) => boolean {
+  const taken = new Set<string>();
+  return ({ phrase }) => {
+    const mine = phrase.split(" ").filter(isContent);
+    if (mine.some((w) => taken.has(w))) return false;
+    for (const w of mine) taken.add(w);
+    return true;
+  };
+}
 
 function subPhrases(parts: string[]): string[] {
   const out: string[] = [];
