@@ -29,7 +29,7 @@ const MIN_DAYS = 5;
 const DAY = 86_400_000;
 
 const STOP = new Set(
-  `a an and are as at be been but by did do does for from get got had has have he her him his i if in is it its just me my
+  `a about after again all also an and any are as at be been but by did do does for from get got had has have he her him his i if in is it its just me more my
 no not of off on or our out she so than that the their them then there they this to too up us was we were what when
 where which who will with would you your i'm it's don't can't that's i'll we'll you're ok yes yeah
 au aux avec ce ces cet cette dans de des du elle elles en est et eux il ils je la le les leur leurs lui ma mais me mes

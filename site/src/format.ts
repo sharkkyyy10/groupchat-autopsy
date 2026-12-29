@@ -6,3 +6,6 @@ export const day = (t: number, lang: string): string =>
 
 export const int = (n: number, lang: string): string =>
   new Intl.NumberFormat(lang, { maximumFractionDigits: 0 }).format(n);
+
+export const decimal = (n: number, lang: string): string =>
+  new Intl.NumberFormat(lang, { maximumFractionDigits: 1 }).format(n);

@@ -67,7 +67,6 @@ function form(invite: Invite, done: () => void): HTMLElement {
         name: "choice",
         id: `choice-${value}`,
         value,
-        checked: value === "in",
         "aria-describedby": `about-${value}`,
       }),
       h("label", { for: `choice-${value}` }, title),
@@ -98,9 +97,14 @@ function form(invite: Invite, done: () => void): HTMLElement {
       who.focus();
       return;
     }
+    // Nothing is ticked in advance: an answer nobody gave is not consent.
+    const choice = new FormData(el).get("choice") as Choice | null;
+    if (choice === null) {
+      fill(status, h("p", { class: "error" }, s.joinNeedChoice));
+      return;
+    }
     send.disabled = true;
     try {
-      const choice = new FormData(el).get("choice") as Choice;
       await sendChoice(invite.id, await memberHash(invite.salt, name), choice);
       done();
     } catch (error) {

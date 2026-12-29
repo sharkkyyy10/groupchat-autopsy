@@ -52,4 +52,8 @@ export class Analyst {
       this.worker.postMessage({ id, op, input });
     });
   }
+
+  close(): void {
+    this.worker.terminate();
+  }
 }

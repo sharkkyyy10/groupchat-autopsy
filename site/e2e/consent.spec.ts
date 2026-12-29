@@ -80,6 +80,7 @@ test("deleting the room removes it from the server and the export from the brows
   const guest = await (await browser.newContext()).newPage();
   await guest.goto(link);
   await guest.getByLabel("Who are you in this chat?").selectOption("Sam");
+  await guest.getByLabel("Yes, count me in").check();
   await guest.getByRole("button", { name: "Send my answer" }).click();
   await expect(guest.getByRole("status")).toContainText("no longer exists");
 });
@@ -96,11 +97,22 @@ test("no request ever carries the salt or a name", async ({ page, browser }) => 
   const salt = /&s=([^&]+)/.exec(link)?.[1] as string;
   await guest.goto(link);
   await guest.getByLabel("Who are you in this chat?").selectOption("Sam");
+  await guest.getByLabel("Yes, count me in").check();
   await guest.getByRole("button", { name: "Send my answer" }).click();
   await expect(guest.getByRole("heading", { name: "Your answer is in" })).toBeVisible();
   expect(seen.some((r) => r.includes("/consent"))).toBe(true);
   for (const request of seen)
     for (const secret of [salt, "Maya", "Priya", "&n="]) expect(request).not.toContain(secret);
+});
+
+test("no answer is chosen in advance", async ({ page, browser }) => {
+  const link = await openRoom(page);
+  const guest = await (await browser.newContext()).newPage();
+  await guest.goto(link);
+  await expect(guest.getByRole("radio", { checked: true })).toHaveCount(0);
+  await guest.getByLabel("Who are you in this chat?").selectOption("Sam");
+  await guest.getByRole("button", { name: "Send my answer" }).click();
+  await expect(guest.getByRole("status")).toHaveText("Pick one of the three answers.");
 });
 
 test("a damaged invite is explained", async ({ page }) => {

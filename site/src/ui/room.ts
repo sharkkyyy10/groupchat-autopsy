@@ -24,7 +24,7 @@ export const roomPage: Page = (leaving) => {
   const ticket = vault.ticket();
   if (!ticket) return message(s.noRoom, s.noRoomText);
 
-  const top = h("div");
+  const top = h("div", { class: "stack" });
   const body = h("div");
   const status = h("div", { class: "status", role: "status" });
   let latest: RoomView | null = null;
@@ -93,7 +93,7 @@ export const roomPage: Page = (leaving) => {
         );
         return;
       }
-      fill(top, remove);
+      fill(top, h("p", {}, s.unlocked), remove);
       const chat = await loadChat(ticket, body);
       if (!chat) return;
       fill(status, s.analyzing);
@@ -107,7 +107,7 @@ export const roomPage: Page = (leaving) => {
         const report = await session.analyst.run("analyze", { choices });
         if (deleted) return;
         fill(status);
-        fill(body, report.members.length < 2 ? h("p", {}, s.nobodyLeft) : reportView(report));
+        fill(body, report.members.length < 2 ? h("p", {}, s.nobodyLeft) : reportView(report, leaving));
       } catch (error) {
         fill(status, h("p", { class: "error" }, explainRoom(error)));
       }
@@ -143,7 +143,7 @@ export const roomPage: Page = (leaving) => {
   }
 
   void room.check();
-  return h("div", { class: "wrap stack page" }, h("div", { class: "stack" }, top), status, body);
+  return h("div", { class: "wrap stack page" }, top, status, body);
 };
 
 function lockedView(
