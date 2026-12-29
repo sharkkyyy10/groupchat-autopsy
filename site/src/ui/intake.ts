@@ -1,9 +1,10 @@
 import { day, int } from "../format.ts";
 import { lang, t } from "../i18n.ts";
 import type { ParseFailure } from "../parse/types.ts";
-import { type Analyst, AnalystError } from "../workers/client.ts";
+import { AnalystError } from "../workers/client.ts";
 import type { ChatSummary } from "../workers/protocol.ts";
 import { fill, h } from "./dom.ts";
+import { session } from "./session.ts";
 
 export const DEMO_URL = "/samples/demo-chat.txt";
 
@@ -21,10 +22,11 @@ export function explain(error: unknown): string {
  * The tag you drop an export on. `onChat` gets the summary once the worker has read the file; the messages stay in
  * the worker.
  */
-export function intake(
-  analyst: Analyst,
-  options: { title: string; demo: boolean; onChat: (chat: ChatSummary, file: Blob, demo: boolean) => void },
-): HTMLElement {
+export function intake(options: {
+  title: string;
+  demo: boolean;
+  onChat: (chat: ChatSummary, file: Blob, demo: boolean) => void;
+}): HTMLElement {
   const s = t();
   const input = h("input", {
     type: "file",
@@ -47,7 +49,7 @@ export function intake(
     const label = h("span", { "aria-hidden": "true" }, s.reading(0));
     fill(status, bar, label);
     try {
-      const chat = await analyst.run("load", { file }, (share) => {
+      const chat = await session.analyst.run("load", { file }, (share) => {
         bar.value = share;
         label.textContent = s.reading(Math.round(share * 100));
       });

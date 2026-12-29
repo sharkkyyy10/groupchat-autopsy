@@ -1,4 +1,6 @@
 import type { Format, ParseFailure } from "../parse/types.ts";
+import type { Choices } from "../stats/chat.ts";
+import type { Report } from "../stats/report.ts";
 
 export interface MemberCount {
   name: string;
@@ -16,6 +18,12 @@ export interface ChatSummary {
 
 export interface Operations {
   load: { input: { file: Blob }; output: ChatSummary };
+  /** Encrypts the loaded export into IndexedDB. */
+  save: { input: { key: Uint8Array<ArrayBuffer> }; output: null };
+  /** Loads the export saved earlier, or null when there is none this key can open. */
+  restore: { input: { key: Uint8Array<ArrayBuffer> }; output: ChatSummary | null };
+  forget: { input: null; output: null };
+  analyze: { input: { choices: Choices }; output: Report };
 }
 export type Op = keyof Operations;
 

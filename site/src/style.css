@@ -276,3 +276,116 @@ details ul {
   padding-left: 20px;
   margin-top: 8px;
 }
+.page {
+  padding-block: 32px;
+}
+h1.smaller,
+.page h1 {
+  font-size: clamp(2rem, 4.6vw, var(--s5));
+  letter-spacing: -0.03em;
+}
+.setup,
+.done {
+  --fill: var(--mint);
+}
+.join {
+  --fill: var(--sky);
+}
+label,
+legend {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+select {
+  width: 100%;
+}
+input[type="range"] {
+  accent-color: var(--ink);
+  width: min(320px, 100%);
+  padding: 0;
+  vertical-align: middle;
+}
+output {
+  font-family: var(--mono);
+  margin-left: 12px;
+}
+fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.option {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  align-items: baseline;
+  padding-block: 8px;
+}
+.option label {
+  margin: 0;
+}
+.option p {
+  grid-column: 2;
+}
+input[type="radio"],
+input[type="checkbox"] {
+  accent-color: var(--ink);
+  width: 18px;
+  height: 18px;
+}
+.locked {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 32px 56px;
+  align-items: start;
+}
+.locked .tag {
+  --fill: var(--peach);
+}
+@media (max-width: 860px) {
+  .locked {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.count {
+  font-size: var(--s3);
+  font-weight: 700;
+  line-height: 1.2;
+}
+.dots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.dot {
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+}
+.dot.on {
+  background: var(--ink);
+}
+#invite {
+  width: 100%;
+  font: 400 0.9rem var(--mono);
+}
+.names {
+  list-style: none;
+  padding: 0;
+  max-height: 280px;
+  overflow: auto;
+}
+.names li {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding-block: 4px;
+}
+.names label {
+  margin: 0;
+  font-weight: 400;
+}
+.note {
+  font-weight: 600;
+}

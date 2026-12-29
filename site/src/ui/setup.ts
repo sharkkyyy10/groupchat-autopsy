@@ -1,0 +1,116 @@
+import { createRoom, deleteRoom, RoomError, sendChoice } from "../consent/client.ts";
+import { fromBase64Url, memberHash, newSalt, randomBase64Url } from "../consent/hash.ts";
+import { defaultThreshold, invited, MAX_MEMBERS, minThreshold, vault } from "../consent/room.ts";
+import { t } from "../i18n.ts";
+import { go } from "../router.ts";
+import type { ChatSummary } from "../workers/protocol.ts";
+import { fill, h } from "./dom.ts";
+import { describeChat, explain } from "./intake.ts";
+import { session } from "./session.ts";
+
+export const explainRoom = (error: unknown): string =>
+  error instanceof RoomError ? t().roomErrors[error.reason] : explain(error);
+
+/** Opens a room for this chat, records the uploader's own yes, and stores the export encrypted. */
+async function openRoom(names: string[], me: string | null, threshold: number): Promise<void> {
+  const salt = newSalt();
+  const hashes = await Promise.all(names.map((name) => memberHash(salt, name)));
+  const room = await createRoom(hashes, threshold);
+  try {
+    if (me !== null) await sendChoice(room.id, await memberHash(salt, me), "in");
+  } catch (error) {
+    await deleteRoom(room.id, room.adminKey).catch(() => {});
+    throw error;
+  }
+  vault.save({
+    id: room.id,
+    adminKey: room.adminKey,
+    salt,
+    names,
+    me,
+    leftOut: [],
+    expiresAt: room.expiresAt,
+  });
+  const key = randomBase64Url(32);
+  vault.saveKey(key);
+  // Without room on the disk the chat still sits in this tab's memory, so a failed save must not stop the room.
+  await session.analyst.run("save", { key: fromBase64Url(key) }).catch(() => {});
+}
+
+export function setup(chat: ChatSummary, restart: () => void): HTMLElement {
+  const s = t();
+  const again = h("button", { type: "button", class: "plain", onclick: restart }, s.otherFile);
+  const title = h("h2", { id: "setup-title", tabindex: "-1" }, s.setupTitle);
+  if (chat.members.length < 2)
+    return h(
+      "section",
+      { class: "tag setup stack", "aria-labelledby": "setup-title" },
+      title,
+      h("p", {}, s.tooFew),
+      again,
+    );
+
+  const names = invited(chat.members);
+  const who = h(
+    "select",
+    { id: "me" },
+    h("option", { value: "" }, s.joinPick),
+    ...names.map((name, i) => h("option", { value: i }, name)),
+    h("option", { value: "none" }, s.neverWrote),
+  );
+  const count = h("output", { for: "threshold" });
+  const threshold = h("input", {
+    id: "threshold",
+    type: "range",
+    min: minThreshold(names.length),
+    max: names.length,
+    value: defaultThreshold(names.length),
+  });
+  const show = () => {
+    count.textContent = s.ofMembers(Number(threshold.value), names.length);
+  };
+  threshold.addEventListener("input", show);
+  show();
+
+  const status = h("div", { class: "status", role: "status" });
+  const button = h("button", { class: "primary", type: "submit" }, s.createRoom);
+  const form = h(
+    "form",
+    { class: "stack" },
+    h("p", {}, h("label", { for: "me" }, s.whoAreYou), who),
+    h("p", {}, h("label", { for: "threshold" }, s.yesNeeded), threshold, count),
+    h("p", { class: "small" }, s.youCount),
+    chat.members.length > MAX_MEMBERS && h("p", { class: "small" }, s.onlyTop(MAX_MEMBERS)),
+    h("div", { class: "row" }, button, again),
+    status,
+  );
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (who.value === "") {
+      fill(status, h("p", { class: "error" }, s.joinNeedName));
+      who.focus();
+      return;
+    }
+    button.disabled = true;
+    fill(status, s.creating);
+    try {
+      await openRoom(
+        names,
+        who.value === "none" ? null : (names[Number(who.value)] as string),
+        Number(threshold.value),
+      );
+      go("/room");
+    } catch (error) {
+      fill(status, h("p", { class: "error" }, explainRoom(error)));
+      button.disabled = false;
+    }
+  });
+  return h(
+    "section",
+    { class: "tag setup stack", "aria-labelledby": "setup-title" },
+    title,
+    h("p", {}, describeChat(chat)),
+    h("p", {}, s.setupText),
+    form,
+  );
+}

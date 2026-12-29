@@ -8,7 +8,7 @@ const MB = 1024 * 1024;
 test("the demo chat is read in the browser", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Try the demo chat" }).click();
-  await expect(page.getByRole("status")).toContainText("4,000 messages from 6 people");
+  await expect(page.locator(".setup")).toContainText("4,000 messages from 6 people");
 });
 
 test("a file that is not a chat gets a clear explanation", async ({ page }) => {
@@ -56,10 +56,9 @@ test("a 200 MB export is read by the worker while the page stays responsive", as
     return performance.now() - start;
   });
   expect(lag).toBeLessThan(500);
-  await expect(page.getByRole("status")).toContainText(
-    `${count.toLocaleString("en")} messages from 5 people`,
-    { timeout: 90_000 },
-  );
+  await expect(page.locator(".setup")).toContainText(`${count.toLocaleString("en")} messages from 5 people`, {
+    timeout: 45_000,
+  });
   await rm(path);
 });
 
