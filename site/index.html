@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'"
+    />
+    <script src="/boot.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Groupchat Autopsy: the shape of your group, never its messages</title>
+    <meta
+      name="description"
+      content="Drop a WhatsApp or Telegram export and see who sparks threads, who holds the group together and what the running jokes are. It stays on your device and stays locked until the group agrees."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Groupchat Autopsy" />
+    <meta property="og:description" content="The shape of your group, never its messages. Unlocked only when the group agrees." />
+    <meta property="og:image" content="/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#F4EFE6" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <div id="app">
+      <noscript>Groupchat Autopsy reads your chat inside your browser, so it needs JavaScript.</noscript>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

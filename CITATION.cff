@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+title: "Groupchat Autopsy: a consent-first, on-device breakdown of a group chat"
+message: "If you use this software, please cite it as below."
+type: software
+authors:
+  - alias: sharkkyyy10
+repository-code: "https://github.com/sharkkyyy10/groupchat-autopsy"
+license: MIT
+version: 1.0.0
+date-released: 2026-12-29

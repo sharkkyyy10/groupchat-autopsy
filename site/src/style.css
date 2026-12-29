@@ -1,0 +1,239 @@
+:root {
+  --paper: #f4efe6;
+  --card: #fbf8f2;
+  --ink: #1e1b18;
+  --soft: #5b534b;
+  --line: #cfc5b6;
+  --rose: #f2b8b5;
+  --peach: #f5cfa0;
+  --butter: #f0e199;
+  --mint: #b5dcc0;
+  --sky: #aecbeb;
+  --lilac: #cdbbe8;
+  --bad: #9b2226;
+  --s0: 0.8rem;
+  --s1: 1rem;
+  --s2: 1.25rem;
+  --s3: 1.563rem;
+  --s4: 1.953rem;
+  --s5: 2.441rem;
+  --s6: clamp(2.441rem, 6.2vw, 4.768rem);
+  --sans: "Space Grotesk", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, monospace;
+  color-scheme: light;
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 1.0625rem / 1.55 var(--sans);
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+}
+h1,
+h2,
+h3 {
+  line-height: 1.12;
+  margin: 0;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+h1 {
+  font-size: var(--s6);
+  letter-spacing: -0.045em;
+  line-height: 0.98;
+}
+h2 {
+  font-size: var(--s4);
+}
+h3 {
+  font-size: var(--s2);
+}
+p,
+ul,
+ol,
+dl {
+  margin: 0;
+  max-width: 72ch;
+}
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+main:focus {
+  outline: none;
+}
+button,
+.button {
+  font: 600 1rem / 1.2 var(--sans);
+  color: var(--ink);
+  background: var(--card);
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  padding: 12px 20px;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-block;
+}
+button:hover,
+.button:hover {
+  background: var(--butter);
+}
+button.primary {
+  background: var(--ink);
+  color: var(--paper);
+}
+button.primary:hover {
+  background: #453d36;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+button.plain {
+  border: 0;
+  background: none;
+  padding: 8px;
+  text-decoration: underline;
+}
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+  background: #fff;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  padding: 10px 12px;
+  max-width: 100%;
+}
+.skip {
+  position: absolute;
+  left: 16px;
+  top: -80px;
+  background: var(--ink);
+  color: var(--paper);
+  padding: 8px 16px;
+  z-index: 9;
+}
+.skip:focus {
+  top: 8px;
+}
+.wrap {
+  width: min(1120px, 100% - 32px);
+  margin-inline: auto;
+}
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  align-items: center;
+  padding-block: 16px;
+}
+.bar .mark {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-weight: 700;
+  text-decoration: none;
+  margin-right: auto;
+}
+.bar nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 20px;
+}
+.foot {
+  border-top: 2px solid var(--ink);
+  margin-top: 96px;
+  padding-block: 24px 48px;
+  color: var(--soft);
+}
+.lede {
+  font-size: var(--s2);
+  max-width: 44ch;
+}
+.stack > * + * {
+  margin-top: 16px;
+}
+.soft {
+  color: var(--soft);
+}
+.small {
+  font-size: 0.9rem;
+}
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* A mortuary tag: clipped corners, a punched hole and a string. */
+.tag {
+  --fill: var(--card);
+  --cut: 28px;
+  position: relative;
+  padding: 56px 32px 32px;
+  isolation: isolate;
+}
+.tag::before,
+.tag::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  clip-path: polygon(
+    var(--cut) 0,
+    calc(100% - var(--cut)) 0,
+    100% var(--cut),
+    100% 100%,
+    0 100%,
+    0 var(--cut)
+  );
+}
+.tag::before {
+  background: var(--ink);
+}
+.tag::after {
+  inset: 2px;
+  background: radial-gradient(
+    circle at 50% 26px,
+    var(--paper) 0 8px,
+    var(--ink) 8.5px 10.5px,
+    var(--fill) 11px
+  );
+}
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 32px 56px;
+  align-items: center;
+  padding-block: 40px 64px;
+}
+@media (max-width: 860px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: 24px;
+  }
+  .tag {
+    padding-inline: 20px;
+  }
+}
+html[data-motion="off"] * {
+  transition: none;
+  animation: none;
+}
