@@ -70,8 +70,16 @@ export class WhatsAppParser {
   private lines = 0;
   /** Raw text of the message being read, kept until the next header because messages can span lines. */
   private open: { author: string; parts: string[] } | null = null;
+  /** How the previous line ended, and how many headers followed each kind of line end. */
+  private afterCrlf = true;
+  private headers = { crlf: 0, lf: 0 };
+  /** Headers behind a bare line feed: their place in `messages`, and the line as written. */
+  private readonly suspects = new Map<number, string>();
 
-  line(raw: string): void {
+  /** `crlf` says how the line ended. */
+  line(raw: string, crlf = false): void {
+    const typed = !this.afterCrlf;
+    this.afterCrlf = crlf;
     this.lines++;
     const line = raw.replace(LEADING, "");
     const first = line.charCodeAt(0);
@@ -83,6 +91,10 @@ export class WhatsAppParser {
       return;
     }
     this.close();
+    if (typed) {
+      this.headers.lf++;
+      this.suspects.set(this.messages.length, raw);
+    } else this.headers.crlf++;
     this.vote.add(stamp, match[7] !== undefined);
     this.stamps.push(stamp);
     const rest = match[8] ?? "";
@@ -107,7 +119,30 @@ export class WhatsAppParser {
     this.messages.forEach((m, i) => {
       m.t = toTime(this.stamps[i] as Stamp, order);
     });
-    return this.messages;
+    return this.rejoin();
+  }
+
+  /**
+   * iPhones end every line of an export with CR LF. A header behind a bare line feed was then typed into a message, for
+   * example to make it look as if somebody else had written it, and belongs to that message. When such headers are
+   * common, the file only has mixed line ends and nothing is changed.
+   */
+  private rejoin(): Message[] {
+    const { crlf, lf } = this.headers;
+    if (lf === 0 || lf * 5 > crlf) return this.messages;
+    const kept: Message[] = [];
+    this.messages.forEach((m, i) => {
+      const header = this.suspects.get(i);
+      const before = kept[kept.length - 1];
+      if (header === undefined || !before) {
+        kept.push(m);
+        return;
+      }
+      const rest = m.text.indexOf("\n");
+      if (before.kind === "text")
+        before.text += `\n${stripMarks(header).trim()}${rest < 0 ? "" : m.text.slice(rest)}`;
+    });
+    return kept;
   }
 
   private close(): void {

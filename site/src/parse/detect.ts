@@ -71,7 +71,8 @@ export async function parseStream(
 function feedLines(parser: WhatsAppParser, text: string): string {
   let start = 0;
   for (let end = text.indexOf("\n"); end >= 0; end = text.indexOf("\n", start)) {
-    parser.line(text.slice(start, text.charCodeAt(end - 1) === 13 && end > start ? end - 1 : end));
+    const crlf = end > start && text.charCodeAt(end - 1) === 13;
+    parser.line(text.slice(start, crlf ? end - 1 : end), crlf);
     start = end + 1;
   }
   return text.slice(start);
