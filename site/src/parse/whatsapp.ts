@@ -1,5 +1,5 @@
 import { classify, cleanName, isSentenceStart, stripMarks } from "./normalize.ts";
-import type { Message } from "./types.ts";
+import { type Message, plausibleYear } from "./types.ts";
 
 const DATE = "(\\d{1,4})[/.\\-](\\d{1,2})[/.\\-](\\d{1,4})";
 const TIME = "(\\d{1,2})[:.](\\d{2})(?:[:.](\\d{2}))?(?:\\s?([ap])\\.?\\s?m\\.?)?";
@@ -140,5 +140,6 @@ function readStamp(m: RegExpExecArray): Stamp | null {
   const h = half === undefined ? hour : (hour % 12) + (half === "p" ? 12 : 0);
   if (h > 23 || minute > 59 || second > 59 || a < 1 || b < 1 || c < 1 || (a > 12 && a <= 31 && b > 12))
     return null;
+  if (!plausibleYear(year(a > 31 ? a : c))) return null;
   return { a, b, c, ms: ((h * 60 + minute) * 60 + second) * 1000 };
 }

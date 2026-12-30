@@ -3,6 +3,9 @@ import { MAX_BYTES, type Message, type Parsed, ParseError } from "./types.ts";
 import { WhatsAppParser } from "./whatsapp.ts";
 import { findChat, listZip, openEntry } from "./zip.ts";
 
+/** No message is this long. WhatsApp stops at 65,536 characters. */
+const LONGEST_LINE = 4 * 1024 * 1024;
+
 export type ByteStream = ReadableStream<Uint8Array<ArrayBuffer>>;
 
 /** Opens the chat in a dropped file, looking inside zip archives, which is what WhatsApp on iPhone exports. */
@@ -45,6 +48,8 @@ export async function parseStream(
       if (isJson) json.push(text);
       else {
         rest = feedLines(whatsapp, rest + text);
+        // Without line breaks every chunk would be searched again from the start.
+        if (rest.length > LONGEST_LINE) throw new ParseError("unknown-format");
         const seen = whatsapp.progress;
         if (seen.lines > 2000 && seen.messages === 0) throw new ParseError("unknown-format");
       }

@@ -18,6 +18,12 @@ export interface Parsed {
   messages: Message[];
 }
 
+/**
+ * No chat app is older. A date far outside this range is damage, or a message typed to look like a line of the export,
+ * and would stretch the timeline over thousands of empty quarters.
+ */
+export const plausibleYear = (year: number): boolean => year >= 1990 && year <= 2100;
+
 export const MAX_BYTES = 200 * 1024 * 1024;
 
 export type ParseFailure = "too-big" | "unknown-format" | "empty" | "bad-zip";

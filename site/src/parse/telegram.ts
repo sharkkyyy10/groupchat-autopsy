@@ -1,5 +1,5 @@
 import { cleanName } from "./normalize.ts";
-import type { Message } from "./types.ts";
+import { type Message, plausibleYear } from "./types.ts";
 
 type Json = Record<string, unknown>;
 const isObject = (v: unknown): v is Json => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -19,6 +19,7 @@ function readDate(value: unknown): number | null {
   const m = typeof value === "string" && /^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d):(\d\d)/.exec(value);
   if (!m) return null;
   const [y, mo, d, h, mi, s] = m.slice(1).map(Number) as [number, number, number, number, number, number];
+  if (!plausibleYear(y)) return null;
   return Date.UTC(y, mo - 1, d, h, mi, s);
 }
 
