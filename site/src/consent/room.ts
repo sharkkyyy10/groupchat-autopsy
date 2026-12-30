@@ -3,6 +3,7 @@ import { compareNames } from "../stats/order.ts";
 import type { MemberCount } from "../workers/protocol.ts";
 import type { RoomView } from "./client.ts";
 import { fromBase64Url, memberHash, toBase64Url } from "./hash.ts";
+import { answers, type Seal } from "./seal.ts";
 
 /** The API accepts up to 256 members per room. */
 export const MAX_MEMBERS = 256;
@@ -18,12 +19,19 @@ export interface Ticket {
   /** Names the uploader left out by hand, for people who said no in another way. */
   leftOut: string[];
   expiresAt: number;
+  /** Only a yes that was also said in the chat counts. */
+  strict?: boolean;
+  /** Answers found in the chat itself. */
+  seals?: Seal[];
+  /** The chat's salted signature, to recognise a newer export of the same chat. */
+  signature?: number[];
 }
 
 export interface Invite {
   id: string;
   salt: string;
   names: string[];
+  strict?: boolean;
 }
 
 export const defaultThreshold = (members: number): number =>
@@ -40,9 +48,9 @@ export function invited(members: MemberCount[]): string[] {
 }
 
 /** Id, salt and names all sit after the "#", so no server sees them, not even this site's. */
-export function inviteLink(origin: string, { id, salt, names }: Invite): string {
+export function inviteLink(origin: string, { id, salt, names, strict }: Invite): string {
   const list = toBase64Url(new TextEncoder().encode(JSON.stringify(names)));
-  return `${origin}/join#r=${id}&s=${salt}&n=${list}`;
+  return `${origin}/join#r=${id}&s=${salt}&n=${list}${strict ? "&c=1" : ""}`;
 }
 
 export function readInvite(hash: string): Invite | null {
@@ -52,7 +60,8 @@ export function readInvite(hash: string): Invite | null {
   try {
     const names: unknown = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(fromBase64Url(list)));
     if (!Array.isArray(names) || names.length < 2 || names.length > MAX_MEMBERS) return null;
-    return names.every((n) => typeof n === "string" && n.length > 0) ? { id, salt, names } : null;
+    if (!names.every((n) => typeof n === "string" && n.length > 0)) return null;
+    return fields.get("c") === "1" ? { id, salt, names, strict: true } : { id, salt, names };
   } catch {
     return null;
   }
@@ -70,30 +79,37 @@ export function letters(index: number): string {
  * Turns the answers into rules for the report. Members who said no are left out. Members who asked to stay anonymous
  * are hidden, and so is everyone who has not answered: silence is not a yes. Aliases follow the order of the salted
  * hashes, because alphabetical order would hint at who is who.
+ *
+ * Members who never answered get no role and no description: they agreed to nothing. Neither does somebody who is the
+ * only hidden member, because everyone else has a name and so the alias would hide nothing.
  */
 export async function choicesFrom(
-  ticket: Pick<Ticket, "salt" | "names" | "leftOut">,
+  ticket: Pick<Ticket, "salt" | "names" | "leftOut"> & Partial<Ticket>,
   consents: RoomView["consents"],
   everyone: string[],
   alias: (letter: string) => string,
 ): Promise<Choices> {
-  const answers = new Map(consents.map((c) => [c.memberHash, c.choice]));
+  const said = await answers(ticket, consents);
+  const choice = (name: string) => said.get(name)?.choice ?? null;
   const rows = await Promise.all(
     ticket.names.map(async (name) => ({ name, hash: await memberHash(ticket.salt, name) })),
   );
   const leftOut = new Set(ticket.leftOut);
   const asked = new Set(ticket.names);
   const out = [
-    ...rows.filter((r) => answers.get(r.hash) === "out" || leftOut.has(r.name)).map((r) => r.name),
+    ...rows.filter((r) => choice(r.name) === "out" || leftOut.has(r.name)).map((r) => r.name),
     // Beyond 256 members nobody could ask them, so they are not counted either.
     ...everyone.filter((name) => !asked.has(name)),
   ];
   const gone = new Set(out);
   const hidden = rows
-    .filter((r) => !gone.has(r.name) && answers.get(r.hash) !== "in")
+    .filter((r) => !gone.has(r.name) && choice(r.name) !== "in")
     .sort((a, b) => compareNames(a.hash, b.hash))
     .map((r, i): [string, string] => [r.name, alias(letters(i))]);
-  return { out, hidden: Object.fromEntries(hidden) };
+  const shielded = hidden
+    .map(([name]) => name)
+    .filter((name) => hidden.length === 1 || choice(name) === null);
+  return { out, hidden: Object.fromEntries(hidden), ...(shielded.length > 0 && { shielded }) };
 }
 
 const TICKET = "groupchat-autopsy:room";

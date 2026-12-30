@@ -1,5 +1,7 @@
-import { minhash } from "../consent/minhash.ts";
+import { minhash, overlap } from "../consent/minhash.ts";
+import { findSeals } from "../consent/seal.ts";
 import { forgetExport, openSaved, saveExport } from "../consent/store.ts";
+import { examine, witness } from "../consent/witness.ts";
 import { type ByteStream, openExport, parseStream } from "../parse/detect.ts";
 import { type Parsed, ParseError } from "../parse/types.ts";
 import { analyze } from "../stats/report.ts";
@@ -47,6 +49,21 @@ async function handle(request: Request): Promise<Operations[Request["op"]]["outp
     case "sign":
       if (!chat) throw new Error("no chat loaded");
       return minhash(chat.messages, request.input.salt);
+    case "witness":
+      if (!chat) throw new Error("no chat loaded");
+      return witness(chat.messages, request.input.salt, request.input.names);
+    case "examine": {
+      if (!chat) throw new Error("no chat loaded");
+      const { salt, name, sealed } = request.input;
+      return examine(chat.messages, salt, name, sealed);
+    }
+    case "seals": {
+      const { file, salt, signature, book } = request.input;
+      const { messages } = await parseStream((await openExport(file)).stream);
+      const own = signature && minhash(messages, salt);
+      if (signature && (!own || overlap(signature, own) < 0.5)) return null;
+      return findSeals(messages, book);
+    }
     case "analyze":
       if (!chat) throw new Error("no chat loaded");
       return analyze(chat.messages, request.input.choices, request.input.me);

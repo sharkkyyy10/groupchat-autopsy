@@ -9,3 +9,5 @@ export const int = (n: number, lang: string): string =>
 
 export const decimal = (n: number, lang: string): string =>
   new Intl.NumberFormat(lang, { maximumFractionDigits: 1 }).format(n);
+
+export const time = (t: number): string => new Date(t).toISOString().slice(11, 16);

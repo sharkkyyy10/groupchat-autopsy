@@ -1,12 +1,14 @@
 import { deleteRoom, RoomError, type RoomView, readRoom } from "../consent/client.ts";
 import { fromBase64Url } from "../consent/hash.ts";
 import { choicesFrom, inviteLink, poll, type Ticket, vault } from "../consent/room.ts";
+import { answers, countYes } from "../consent/seal.ts";
 import { t } from "../i18n.ts";
 import type { Page } from "../router.ts";
 import type { ChatSummary } from "../workers/protocol.ts";
 import { fill, h, link } from "./dom.ts";
 import { intake } from "./intake.ts";
 import { reportView } from "./report.ts";
+import { sealCheck } from "./seals.ts";
 import { session } from "./session.ts";
 import { explainRoom } from "./setup.ts";
 
@@ -79,21 +81,25 @@ export const roomPage: Page = (leaving) => {
     }
   });
 
+  const seals = sealCheck(ticket, () => void refresh());
   let chain = Promise.resolve();
   /** Runs one after the other, so a slow analysis can't overwrite the result of a later answer. */
   const refresh = () => {
     chain = chain.then(async () => {
       const view = latest;
       if (!view || deleted || leaving.aborted) return;
-      if (!view.unlocked) {
+      seals.update(view);
+      // Counted here and not taken from the server, which doesn't know what was said in the chat.
+      const yes = countYes(await answers(ticket, view.consents));
+      if (yes < view.threshold) {
         fill(top, h("h1", {}, s.roomLocked), h("p", { class: "lede" }, s.roomLockedText));
         fill(
           body,
-          lockedView(ticket, view, () => room.check(), remove),
+          lockedView(ticket, view, yes, () => room.check(), remove, seals.element),
         );
         return;
       }
-      fill(top, h("p", {}, s.unlocked), remove);
+      fill(top, h("p", {}, s.unlocked), seals.element, remove);
       const chat = await loadChat(ticket, body);
       if (!chat) return;
       fill(status, s.analyzing);
@@ -154,11 +160,12 @@ export const roomPage: Page = (leaving) => {
 function lockedView(
   ticket: Ticket,
   view: RoomView,
+  yes: number,
   check: () => Promise<void>,
   remove: HTMLElement,
+  seals: HTMLElement,
 ): HTMLElement {
   const s = t();
-  const yes = view.consents.filter((c) => c.choice !== "out").length;
   const url = inviteLink(location.origin, ticket);
   const field = h("input", { id: "invite", readonly: true, value: url, onfocus: () => field.select() });
   const copy = h("button", { type: "button", class: "primary" }, s.copy);
@@ -228,6 +235,7 @@ function lockedView(
             return h("li", {}, box, h("label", { for: `out-${i}` }, name));
           }),
       ),
+      seals,
       remove,
     ),
   );

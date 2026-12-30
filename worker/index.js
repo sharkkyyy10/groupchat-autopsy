@@ -11,6 +11,10 @@ const ROOM_ID = /^[A-Za-z0-9_-]{16}$/;
 const ROOM_TTL_S = 7 * 24 * 3600;
 const MAX_MEMBERS = 256;
 const MAX_BODY = 32 * 1024;
+const MAX_ROOM_BODY = 192 * 1024; // a new room also carries sketches
+const ANSWERS_PER_IP_PER_DAY = 200;
+const MAX_WITNESSED = 64;
+const WITNESS = /^[A-Za-z0-9_-]{2315}$/; // 1,736 bytes
 const ROOMS_PER_IP_PER_DAY = 20;
 const MINHASH_LEN = 128;
 const MINHASH_MAX = 2147483647; // values are in [0, 2^31 - 1)
@@ -28,7 +32,15 @@ function overlap(a, b) {
 const json = (body, status = 200) =>
   new Response(JSON.stringify(body), {
     status,
-    headers: { "content-type": "application/json", "cache-control": "no-store" },
+    headers: {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "content-security-policy": "default-src 'none'; frame-ancestors 'none'",
+      "cross-origin-resource-policy": "same-origin",
+      "referrer-policy": "no-referrer",
+      "strict-transport-security": "max-age=31536000",
+      "x-content-type-options": "nosniff",
+    },
   });
 const bad = (msg, status = 400) => json({ error: msg }, status);
 const now = () => Math.floor(Date.now() / 1000);
@@ -43,16 +55,42 @@ function randomId(bytes = 12) {
   return btoa(String.fromCharCode(...a)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
-async function readJson(request) {
-  const len = Number(request.headers.get("content-length") || "0");
-  if (len > MAX_BODY) return null;
-  const text = await request.text();
-  if (text.length > MAX_BODY) return null;
+// Counts bytes while reading: a chunked request declares no length, and must not be buffered whole.
+async function readJson(request, limit = MAX_BODY) {
+  if (Number(request.headers.get("content-length") || "0") > limit || !request.body) return null;
+  const decoder = new TextDecoder();
+  const reader = request.body.getReader();
+  let text = "";
+  let size = 0;
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > limit) {
+      await reader.cancel();
+      return null;
+    }
+    text += decoder.decode(value, { stream: true });
+  }
   try {
-    return JSON.parse(text);
+    const body = JSON.parse(text + decoder.decode());
+    return body !== null && typeof body === "object" ? body : null;
   } catch {
     return null;
   }
+}
+
+// Counts one request in a single statement, so parallel requests cannot slip past the limit together.
+async function overLimit(db, request, what, limit) {
+  const ip = request.headers.get("cf-connecting-ip") || "0.0.0.0";
+  const day = Math.floor(now() / 86400);
+  const row = await db
+    .prepare(
+      "INSERT INTO ip_hits (ip_hash, day, n) VALUES (?1, ?2, 1) ON CONFLICT(ip_hash, day) DO UPDATE SET n = n + 1 RETURNING n",
+    )
+    .bind(await sha256hex(`${ip}|${day}|${what}`), day)
+    .first();
+  return row.n > limit;
 }
 
 async function roomView(db, id) {
@@ -81,6 +119,7 @@ async function api(request, env, url) {
   const db = env.DB;
   const path = url.pathname;
   const method = request.method;
+  if (method !== "GET" && request.headers.get("sec-fetch-site") === "cross-site") return bad("forbidden", 403);
 
   if (path === "/api/health" && method === "GET") {
     const row = await db.prepare("SELECT 1 AS ok").first();
@@ -88,7 +127,7 @@ async function api(request, env, url) {
   }
 
   if (path === "/api/rooms" && method === "POST") {
-    const body = await readJson(request);
+    const body = await readJson(request, MAX_ROOM_BODY);
     if (!body) return bad("invalid or oversized JSON");
     const members = body.members;
     if (!Array.isArray(members) || members.length < 2 || members.length > MAX_MEMBERS) return bad("members must be 2..256 hashes");
@@ -107,19 +146,29 @@ async function api(request, env, url) {
       if (typeof minOverlap !== "number" || minOverlap < 0.3 || minOverlap > 0.9) return bad("minOverlap must be 0.3..0.9");
     }
 
-    const ip = request.headers.get("cf-connecting-ip") || "0.0.0.0";
+    const { witnesses } = body;
+    if (
+      witnesses !== undefined &&
+      !(
+        Array.isArray(witnesses) &&
+        witnesses.length === members.length &&
+        witnesses.length <= MAX_WITNESSED &&
+        witnesses.every((w) => typeof w === "string" && WITNESS.test(w))
+      )
+    )
+      return bad("witnesses must be one sketch per member, for up to 64 members");
+
     const day = Math.floor(now() / 86400);
-    const ipHash = await sha256hex(`${ip}|${day}|rooms`);
     const expired = "SELECT id FROM rooms WHERE expires_at < ?1";
     const cutoff = now();
     await db.batch([
       db.prepare(`DELETE FROM consents WHERE room_id IN (${expired})`).bind(cutoff),
       db.prepare(`DELETE FROM members WHERE room_id IN (${expired})`).bind(cutoff),
+      db.prepare(`DELETE FROM witnesses WHERE room_id IN (${expired})`).bind(cutoff),
       db.prepare("DELETE FROM rooms WHERE expires_at < ?1").bind(cutoff),
     ]);
     await db.prepare("DELETE FROM ip_hits WHERE day < ?1").bind(day).run();
-    const hits = await db.prepare("SELECT n FROM ip_hits WHERE ip_hash = ?1 AND day = ?2").bind(ipHash, day).first();
-    if (hits && hits.n >= ROOMS_PER_IP_PER_DAY) return bad("daily room limit reached", 429);
+    if (await overLimit(db, request, "rooms", ROOMS_PER_IP_PER_DAY)) return bad("daily room limit reached", 429);
 
     const id = randomId(12);
     const adminKey = randomId(24);
@@ -132,14 +181,31 @@ async function api(request, env, url) {
         )
         .bind(id, adminHash, threshold, unique.length, expires, minhash, minOverlap),
       ...unique.map((m) => db.prepare("INSERT INTO members (room_id, member_hash) VALUES (?1, ?2)").bind(id, m)),
-      db
-        .prepare(
-          "INSERT INTO ip_hits (ip_hash, day, n) VALUES (?1, ?2, 1) ON CONFLICT(ip_hash, day) DO UPDATE SET n = n + 1",
-        )
-        .bind(ipHash, day),
     ];
+    if (witnesses) {
+      const rows = JSON.stringify(unique.map((m, i) => [m, witnesses[i]]));
+      stmts.push(
+        db
+          .prepare(
+            "INSERT INTO witnesses (room_id, member_hash, sketch) SELECT ?1, json_extract(value, '$[0]'), json_extract(value, '$[1]') FROM json_each(?2)",
+          )
+          .bind(id, rows),
+      );
+    }
     await db.batch(stmts);
     return json({ id, adminKey, threshold, expiresAt: expires, proofRequired: minhash !== null }, 201);
+  }
+
+  const w = path.match(/^\/api\/rooms\/([^/]+)\/witness\/([^/]+)$/);
+  if (w && method === "GET") {
+    if (!ROOM_ID.test(w[1]) || !HEX64.test(w[2])) return bad("bad room or member");
+    const row = await db
+      .prepare(
+        "SELECT w.sketch FROM witnesses w JOIN rooms r ON r.id = w.room_id WHERE w.room_id = ?1 AND w.member_hash = ?2 AND r.expires_at >= ?3",
+      )
+      .bind(w[1], w[2], now())
+      .first();
+    return row ? json({ witness: row.sketch }) : bad("no sketch", 404);
   }
 
   const m = path.match(/^\/api\/rooms\/([^/]+)(\/consent)?$/);
@@ -155,6 +221,7 @@ async function api(request, env, url) {
     if (m[2] && method === "POST") {
       const body = await readJson(request);
       if (!body) return bad("invalid or oversized JSON");
+      if (await overLimit(db, request, "answers", ANSWERS_PER_IP_PER_DAY)) return bad("daily answer limit reached", 429);
       const { memberHash, choice } = body;
       if (typeof memberHash !== "string" || !HEX64.test(memberHash)) return bad("memberHash must be hex SHA-256");
       if (!["in", "out", "anon"].includes(choice)) return bad("choice must be in, out or anon");
@@ -188,6 +255,7 @@ async function api(request, env, url) {
       await db.batch([
         db.prepare("DELETE FROM consents WHERE room_id = ?1").bind(id),
         db.prepare("DELETE FROM members WHERE room_id = ?1").bind(id),
+        db.prepare("DELETE FROM witnesses WHERE room_id = ?1").bind(id),
         db.prepare("DELETE FROM rooms WHERE id = ?1").bind(id),
       ]);
       return json({ deleted: true });
@@ -200,7 +268,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/healthz") {
-      return new Response("ok", { headers: { "content-type": "text/plain", "cache-control": "no-store" } });
+      return new Response("ok", { headers: { "content-type": "text/plain", "cache-control": "no-store", "x-content-type-options": "nosniff" } });
     }
     if (url.pathname.startsWith("/api/")) {
       try {

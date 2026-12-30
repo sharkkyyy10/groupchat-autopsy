@@ -180,6 +180,7 @@ export function pickInsights(report: Report): Insight[] {
     return start;
   };
   return facts(report).flatMap((known, who) => {
+    if (report.members[who]?.shielded) return [];
     const all = [...known.keys()];
     const special = shuffle(all.filter((t) => toneOf(t) === "warm" && t !== "presence"));
     const warm = special.length > 0 ? special.slice(0, WARM_EACH) : (["presence"] as Trigger[]);

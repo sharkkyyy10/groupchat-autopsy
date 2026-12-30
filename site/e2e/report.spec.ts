@@ -53,7 +53,9 @@ test("cards render and save as full-size PNG files", async ({ page, browser }) =
   await answer(browser, link, "Sam", "Yes, count me in");
   await page.getByRole("button", { name: "Check for answers" }).click();
   const cards = page.locator(".cards canvas");
-  await expect(cards).toHaveCount(11);
+  // Tom would be the ghost, but he never answered, so he gets no card.
+  await expect(cards).toHaveCount(10);
+  for (const card of await cards.all()) expect(await card.getAttribute("aria-label")).not.toContain("Ghost");
   await page.waitForTimeout(500);
   for (const card of await cards.all()) expect(await colours(card)).toBeGreaterThan(5);
   expect(await colours(page.locator(".solar canvas"))).toBeGreaterThan(5);

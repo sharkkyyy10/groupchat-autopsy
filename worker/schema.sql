@@ -19,6 +19,12 @@ CREATE TABLE IF NOT EXISTS consents (
   choice TEXT NOT NULL CHECK (choice IN ('in', 'out', 'anon')),
   PRIMARY KEY (room_id, member_hash)
 );
+CREATE TABLE IF NOT EXISTS witnesses (
+  room_id TEXT NOT NULL,
+  member_hash TEXT NOT NULL,
+  sketch TEXT NOT NULL,
+  PRIMARY KEY (room_id, member_hash)
+);
 CREATE TABLE IF NOT EXISTS ip_hits (
   ip_hash TEXT NOT NULL,
   day INTEGER NOT NULL,

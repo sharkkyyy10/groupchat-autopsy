@@ -30,7 +30,7 @@ export const en = {
   alias: (letter: string) => `Member ${letter}`,
   roomErrors: {
     gone: "This room no longer exists. It was deleted, or its 7 days are over.",
-    limit: "This network has opened 20 rooms today, which is the limit. Try again tomorrow.",
+    limit: "This network has reached today's limit of 20 new rooms or 200 answers. Try again tomorrow.",
     mismatch:
       "Your export doesn't match this group. Open the export of the same group chat, with as much of its history as you have.",
     rejected: "The server refused the request. Reload the page and try again.",
@@ -95,10 +95,10 @@ export const en = {
     "Your messages are counted and you appear as “Member A”. In a small group, people may still guess.",
   choiceOut: "No, leave me out",
   choiceOutText: "None of your messages are counted.",
-  joinSilence: "If you don't answer, your name is hidden.",
+  joinSilence: "If you don't answer, your name is hidden and nothing is said about you in particular.",
   joinExport: "Your own export of this chat",
   joinExportText:
-    "It shows that you are in the group: holding the link is not enough. It is read on this device and never uploaded. Only 128 scrambled numbers are sent.",
+    "It shows that you are in the group: holding the link is not enough. It is read on this device and never uploaded. Only 128 scrambled numbers are sent. Your copy of your own messages is also compared with the uploader's, here on your device.",
   joinExportReady: (messages: string) => `${messages} messages read on this device.`,
   joinNeedExport: "Open your own export of the chat to continue.",
   joinSend: "Send my answer",
@@ -109,6 +109,47 @@ export const en = {
   joinBrokenText: "Ask for the link again, and open all of it, including everything after the # sign.",
   joinNeedChoice: "Pick one of the three answers.",
   joinNeedName: "Pick your name to continue.",
+  seal: {
+    strict: "Only count a yes that was also said in the chat",
+    strictHint:
+      "Each person then posts a short code in the group. It stops anyone from answering under someone else's name.",
+    say: "Make sure nobody answers for you",
+    sayNeeded: "One more step: say it in the chat",
+    sayText:
+      "Post this message in the group. Only you can send messages as you, so it shows that the answer is yours. Anyone with the link can work out what it says.",
+    message: "Message for the group",
+    copy: "Copy the message",
+    title: "Check the answers against the chat",
+    text: "Did people post their code in the group? Export the chat again and open it here. Each code is matched with the person who sent it.",
+    strictText:
+      "In this room a yes only counts once its code was posted in the group. Export the chat again and open it here. A no counts either way.",
+    newer: "A newer export of the same chat",
+    reading: "Looking for codes…",
+    found: (n: number) => (n === 1 ? "1 person said it in the chat." : `${n} people said it in the chat.`),
+    confirmed: (when: string) => `said it in the chat (${when})`,
+    unconfirmed: "answered, but not in the chat",
+    conflict: (when: string) =>
+      `gave two different answers, one of them in the chat (${when}). The more private one counts.`,
+    caution:
+      "Check that you see these messages in the chat too. In a WhatsApp export, one long message can be typed to look like several.",
+  },
+  witness: {
+    same: (since: string) =>
+      `The uploader's copy matches yours: since ${since}, nothing was added under your name.`,
+    differs: (n: number, since: string) =>
+      n === 1
+        ? `Careful: since ${since}, the uploader's copy has 1 message under your name that yours doesn't have. Unless you deleted it from your phone, ask about it before you say yes.`
+        : `Careful: since ${since}, the uploader's copy has ${n} messages under your name that yours doesn't have. Unless you deleted them from your phone, ask about them before you say yes.`,
+    missing: (n: number) =>
+      n === 1
+        ? "1 message of yours is only in your copy. It may be new, or deleted by the uploader."
+        : `${n} messages of yours are only in your copy. They may be new, or deleted by the uploader.`,
+    unclear:
+      "Your copy of your own messages and the uploader's copy differ too much to compare them one by one.",
+    short: "Your export starts too late to compare your messages with the uploader's copy.",
+    stranger: (name: string) => `Your export has no text messages by ${name}. Did you pick the right name?`,
+    earlier: "Before that date, the two copies differ too much to compare them.",
+  },
   weekdays: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
   weekdaysShort: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
   sourceNote: (messages: string, from: string, to: string) =>
@@ -208,6 +249,7 @@ export const en = {
   report: {
     title: (n: number) => `The shape of ${n} people`,
     findings: "Findings",
+    shielded: "Not described: this person never answered, or would be easy to recognise.",
     cards: "Cards to share",
     cardsText: "Made on this device. Each one is a 1080 × 1350 image.",
     save: "Save as PNG",
@@ -240,7 +282,7 @@ export const en = {
       ],
       [
         "The report opens",
-        "People who said no are left out of every statistic. People who asked for it, or never answered, appear as “Member A”.",
+        "People who said no are left out of every statistic. People who asked for it, or never answered, appear as “Member A”. Nothing personal is said about those who never answered.",
       ],
     ] as [string, string][],
   },
@@ -248,8 +290,10 @@ export const en = {
     title: "Honest limits",
     items: [
       "The lock is a promise this page keeps. Whoever holds the export already has the messages and could use another tool.",
-      "The proof shows that someone has the chat, not which member they are. A member could answer under another member's name.",
+      "The proof shows that someone has the chat, not which member they are. Without the code said in the chat, a member could answer under another member's name.",
       "Someone who joined late may hold too little of the history to pass. About half of it has to match. The creator can still leave them out by hand.",
+      "On WhatsApp, a long message can be typed to look like someone else's code in the export. The people in the chat would see it, so check there.",
+      "The comparison of your messages catches an edited export file. It can't catch an uploader who runs a changed copy of this site.",
       "In a small group, people may guess who “Member A” is.",
       "A quiet member may read everything. Exports hold no read receipts, so the report never claims to know.",
       "An answer means a message within 10 minutes of someone else's. Two conversations at once can be mixed up.",
@@ -260,7 +304,7 @@ export const en = {
   prior: {
     title: "What it builds on",
     novelty:
-      "In our searches (last repeated in December 2026) we found no tool that checks membership by sketching the shared message history, which is an observation, not proof that none exists.",
+      "In our searches (last repeated in December 2026) we found no tool that checks membership by sketching the shared message history, or that lets members compare their own messages with the uploader's copy, which is an observation, not proof that none exists.",
     items: [
       [
         "Chat statistics apps, of which there are many, such as ",
@@ -299,6 +343,18 @@ export const en = {
         " (2009).",
       ],
       ["Its trend test comes from ", "Mann", "https://doi.org/10.2307/1907187", " (1945) and Kendall."],
+      [
+        "Saying a code in the chat follows ",
+        "Keybase's proofs",
+        "https://keybase.io/blog/keybase-proofs-for-mastodon-and-everyone",
+        ", which tie an identity to an account by posting from it.",
+      ],
+      [
+        "Comparing two copies of a chat uses set reconciliation, as in ",
+        "What's the Difference?",
+        "https://doi.org/10.1145/2018436.2018462",
+        " by Eppstein, Goodrich, Uyeda and Varghese (2011).",
+      ],
     ] as [string, string, string, string][],
   },
   privacy: {
@@ -321,6 +377,7 @@ export const en = {
           "One code per member: a SHA-256 hash of the salt and the name.",
           "The answer given for each code: in, out or anonymous.",
           "128 numbers that sketch the chat's history, scrambled with the salt. New answers are compared with them, and the server never gives them out.",
+          "For groups of up to 64 people, a sketch of each member's messages, scrambled with the salt. It looks random to the server, and lets members check the uploader's copy.",
           "How many people must say yes, how many members there are, and when the room ends.",
           "A hash of the key that lets the creator delete the room.",
         ],
@@ -330,7 +387,7 @@ export const en = {
         [
           "The creator can delete a room at any time. Everything about it is erased at once.",
           "After 7 days a room can no longer be opened. Its data is erased the next time anyone creates a room.",
-          "To limit abuse, the server counts how many rooms a network address opens per day, under a hash that changes daily. Counts from past days are erased the next time anyone creates a room.",
+          "To limit abuse, the server counts how many rooms a network address opens and how many answers it sends per day, under a hash that changes daily. Counts from past days are erased the next time anyone creates a room.",
         ],
       ],
       [

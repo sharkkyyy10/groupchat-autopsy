@@ -16,6 +16,8 @@ export interface Member {
   /** The name to show: the real one, or an alias such as "Member A". */
   name: string;
   hidden: boolean;
+  /** Counted, but given no role and no description. */
+  shielded?: true;
 }
 
 export interface Chat {
@@ -31,6 +33,8 @@ export interface Choices {
   out: string[];
   /** Counted, but shown under an alias. */
   hidden: Record<string, string>;
+  /** Hidden members about whom nothing personal may be said. */
+  shielded?: string[];
 }
 
 export const fold = (text: string): string => text.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
@@ -47,10 +51,16 @@ export const nameParts = (name: string): string[] =>
 export function applyChoices(messages: Message[], choices: Choices): Chat {
   const out = new Set(choices.out.map(cleanName));
   const hidden = new Map(Object.entries(choices.hidden).map(([name, alias]) => [cleanName(name), alias]));
+  const shielded = new Set(choices.shielded?.map(cleanName));
   const kept = messages.filter((m) => m.kind !== "system" && !out.has(m.author));
 
   const members = [...new Set(kept.map((m) => m.author))]
-    .map((real) => ({ real, name: hidden.get(real) ?? real, hidden: hidden.has(real) }))
+    .map((real) => ({
+      real,
+      name: hidden.get(real) ?? real,
+      hidden: hidden.has(real),
+      ...(shielded.has(real) && { shielded: true as const }),
+    }))
     .sort((a, b) => compareNames(a.name, b.name));
   const index = new Map(members.map((m, i) => [m.real, i]));
   const authorOf = new Map<number, number>();
@@ -67,5 +77,5 @@ export function applyChoices(messages: Message[], choices: Choices): Chat {
   if (entries.some((e, i) => i > 0 && e.t < (entries[i - 1] as Entry).t)) entries.sort((a, b) => a.t - b.t);
 
   const secrets = new Set([...out, ...hidden.keys()].flatMap(nameParts));
-  return { members: members.map(({ name, hidden }) => ({ name, hidden })), entries, secrets };
+  return { members: members.map(({ real: _, ...member }) => member), entries, secrets };
 }

@@ -122,4 +122,79 @@ describe("rooms", () => {
     expect(text).toContain('"proofRequired":true');
     expect(text).not.toMatch(/minhash|1064/);
   });
+
+  it("keep one sketch per member, for those who know the room and the member", async () => {
+    const witnesses = members.map((_, i) => String(i).repeat(2315));
+    const { id, adminKey } = await room({ witnesses });
+    expect((await call("GET", `/api/rooms/${id}/witness/${hash(2)}`)).body).toEqual({
+      witness: witnesses[1],
+    });
+    expect((await call("GET", `/api/rooms/${id}/witness/${hash(9)}`)).status).toBe(404);
+    expect((await call("GET", `/api/rooms/${id}/witness/x`)).status).toBe(400);
+    expect(JSON.stringify((await call("GET", `/api/rooms/${id}`)).body)).not.toContain("0000000000");
+    edge.db.prepare("UPDATE rooms SET expires_at = 1").run();
+    expect((await call("GET", `/api/rooms/${id}/witness/${hash(2)}`)).status).toBe(404);
+    await room();
+    expect(edge.db.prepare("SELECT * FROM witnesses").all()).toEqual([]);
+    const next = await room({ witnesses });
+    await call("DELETE", `/api/rooms/${next.id}`, undefined, { "x-admin-key": next.adminKey });
+    expect(edge.db.prepare("SELECT * FROM witnesses").all()).toEqual([]);
+    expect(adminKey).not.toBe(next.adminKey);
+  });
+
+  it.each([
+    ["too few", ["a".repeat(2315)]],
+    ["the wrong size", members.map(() => "a".repeat(2314))],
+    ["other characters", members.map(() => "é".repeat(2315))],
+    ["no list", "x"],
+  ])("refuse sketches that are %s", async (_, witnesses) => {
+    expect((await call("POST", "/api/rooms", { members, witnesses })).status).toBe(400);
+  });
+
+  it("take at most 200 answers a day per address", async () => {
+    const { id } = await room();
+    for (let i = 0; i < 200; i++) await consent(id, hash(99), "in");
+    expect((await consent(id, hash(1), "in")).status).toBe(429);
+    expect(
+      (
+        await call(
+          "POST",
+          `/api/rooms/${id}/consent`,
+          { memberHash: hash(1), choice: "in" },
+          { "cf-connecting-ip": "198.51.100.8" },
+        )
+      ).status,
+    ).toBe(200);
+  });
+
+  it("refuse changes sent by other sites", async () => {
+    const headers = { "sec-fetch-site": "cross-site" };
+    expect((await call("POST", "/api/rooms", { members }, headers)).status).toBe(403);
+    expect((await call("GET", "/api/health", undefined, headers)).status).toBe(200);
+  });
+
+  it("stop reading a body without a declared length once it is too large", async () => {
+    let sent = 0;
+    const body = new ReadableStream({
+      pull(c) {
+        sent++;
+        c.enqueue(new Uint8Array(16 * 1024).fill(32));
+        if (sent > 1000) c.close();
+      },
+    });
+    const request = new Request("https://edge.test/api/rooms", {
+      method: "POST",
+      body,
+      duplex: "half",
+    } as RequestInit);
+    expect((await edgeFetch(edge.env, request)).status).toBe(400);
+    expect(sent).toBeLessThan(30);
+  });
+
+  it("answer with headers that forbid framing, sniffing and other origins", async () => {
+    const { headers } = await edgeFetch(edge.env, new Request("https://edge.test/api/health"));
+    expect(headers.get("x-content-type-options")).toBe("nosniff");
+    expect(headers.get("content-security-policy")).toContain("frame-ancestors 'none'");
+    expect(headers.get("cross-origin-resource-policy")).toBe("same-origin");
+  });
 });

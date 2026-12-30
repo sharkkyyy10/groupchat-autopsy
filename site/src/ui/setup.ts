@@ -1,6 +1,7 @@
 import { createRoom, deleteRoom, RoomError, sendChoice } from "../consent/client.ts";
 import { fromBase64Url, memberHash, newSalt, randomBase64Url } from "../consent/hash.ts";
 import { defaultThreshold, invited, MAX_MEMBERS, minThreshold, vault } from "../consent/room.ts";
+import { MAX_WITNESSED } from "../consent/witness.ts";
 import { t } from "../i18n.ts";
 import { go } from "../router.ts";
 import type { ChatSummary } from "../workers/protocol.ts";
@@ -17,12 +18,19 @@ export const explainRoom = (error: unknown): string => {
 };
 
 /** Opens a room for this chat, records the uploader's own yes, and stores the export encrypted. */
-async function openRoom(names: string[], me: string | null, threshold: number): Promise<void> {
+async function openRoom(
+  names: string[],
+  me: string | null,
+  threshold: number,
+  strict: boolean,
+): Promise<void> {
   const salt = newSalt();
   const signature = await session.analyst.run("sign", { salt });
   if (!signature) throw new TooShort();
   const hashes = await Promise.all(names.map((name) => memberHash(salt, name)));
-  const room = await createRoom(hashes, threshold, signature);
+  const witnesses =
+    names.length <= MAX_WITNESSED ? await session.analyst.run("witness", { salt, names }) : undefined;
+  const room = await createRoom(hashes, threshold, signature, witnesses);
   try {
     if (me !== null) await sendChoice(room.id, await memberHash(salt, me), "in", signature);
   } catch (error) {
@@ -37,6 +45,8 @@ async function openRoom(names: string[], me: string | null, threshold: number): 
     me,
     leftOut: [],
     expiresAt: room.expiresAt,
+    strict,
+    signature,
   });
   const key = randomBase64Url(32);
   vault.saveKey(key);
@@ -79,6 +89,7 @@ export function setup(chat: ChatSummary, restart: () => void): HTMLElement {
   threshold.addEventListener("input", show);
   show();
 
+  const strict = h("input", { type: "checkbox", id: "strict", "aria-describedby": "about-strict" });
   const status = h("div", { class: "status", role: "status" });
   const button = h("button", { class: "primary", type: "submit" }, s.createRoom);
   const form = h(
@@ -87,6 +98,13 @@ export function setup(chat: ChatSummary, restart: () => void): HTMLElement {
     h("p", {}, h("label", { for: "me" }, s.whoAreYou), who),
     h("p", {}, h("label", { for: "threshold" }, s.yesNeeded), threshold, count),
     h("p", { class: "small" }, s.youCount),
+    h(
+      "div",
+      { class: "option" },
+      strict,
+      h("label", { for: "strict" }, s.seal.strict),
+      h("p", { id: "about-strict", class: "small" }, s.seal.strictHint),
+    ),
     chat.members.length > MAX_MEMBERS && h("p", { class: "small" }, s.onlyTop(MAX_MEMBERS)),
     h("div", { class: "row" }, button, again),
     status,
@@ -105,6 +123,7 @@ export function setup(chat: ChatSummary, restart: () => void): HTMLElement {
         names,
         who.value === "none" ? null : (names[Number(who.value)] as string),
         Number(threshold.value),
+        strict.checked,
       );
       go("/room");
     } catch (error) {

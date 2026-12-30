@@ -28,7 +28,7 @@ test("every step of the flow is accessible and fits a 360 px screen", async ({ p
   expect(await narrow(guest)).toBe(true);
   await answer(browser, link, "Sam", "Yes, count me in");
   await page.getByRole("button", { name: "Check for answers" }).click();
-  await expect(page.locator(".cards canvas")).toHaveCount(11);
+  await expect(page.locator(".cards canvas")).toHaveCount(10);
   await accessible(page, "report");
   expect(await narrow(page)).toBe(true);
   await page.goto("/privacy");

@@ -33,7 +33,7 @@ export const fr: Strings = {
   alias: (letter) => `Membre ${letter}`,
   roomErrors: {
     gone: "Ce salon n'existe plus. Il a été supprimé, ou ses 7 jours sont écoulés.",
-    limit: "Ce réseau a ouvert 20 salons aujourd'hui, c'est la limite. Réessayez demain.",
+    limit: "Ce réseau a atteint la limite du jour : 20 nouveaux salons ou 200 réponses. Réessayez demain.",
     mismatch:
       "Votre export ne correspond pas à ce groupe. Ouvrez l'export de la même discussion, avec tout l'historique que vous avez.",
     rejected: "Le serveur a refusé la demande. Rechargez la page et réessayez.",
@@ -98,10 +98,10 @@ export const fr: Strings = {
     "Vos messages sont comptés et vous apparaissez comme « Membre A ». Dans un petit groupe, on peut quand même deviner.",
   choiceOut: "Non, sans moi",
   choiceOutText: "Aucun de vos messages n'est compté.",
-  joinSilence: "Si vous ne répondez pas, votre nom est masqué.",
+  joinSilence: "Si vous ne répondez pas, votre nom est masqué et rien n'est dit sur vous en particulier.",
   joinExport: "Votre propre export de cette discussion",
   joinExportText:
-    "Il montre que vous faites partie du groupe : avoir le lien ne suffit pas. Il est lu sur cet appareil et n'est jamais envoyé. Seuls 128 nombres brouillés partent.",
+    "Il montre que vous faites partie du groupe : avoir le lien ne suffit pas. Il est lu sur cet appareil et n'est jamais envoyé. Seuls 128 nombres brouillés partent. Votre copie de vos propres messages est aussi comparée à l'autre, ici, sur votre appareil.",
   joinExportReady: (messages) => `${messages} messages lus sur cet appareil.`,
   joinNeedExport: "Ouvrez votre propre export de la discussion pour continuer.",
   joinSend: "Envoyer ma réponse",
@@ -112,6 +112,47 @@ export const fr: Strings = {
   joinBrokenText: "Demandez à nouveau le lien et ouvrez-le en entier, y compris tout ce qui suit le signe #.",
   joinNeedChoice: "Choisissez une des trois réponses.",
   joinNeedName: "Choisissez votre nom pour continuer.",
+  seal: {
+    strict: "Ne compter un oui que s'il a aussi été dit dans la discussion",
+    strictHint:
+      "Chaque personne publie alors un petit code dans le groupe. Personne ne peut ainsi répondre à la place d'un autre.",
+    say: "Évitez que quelqu'un réponde à votre place",
+    sayNeeded: "Encore une étape : dites-le dans la discussion",
+    sayText:
+      "Publiez ce message dans le groupe. Vous seul pouvez écrire sous votre nom, donc il montre que la réponse est la vôtre. Toute personne qui a le lien peut retrouver ce qu'il dit.",
+    message: "Message pour le groupe",
+    copy: "Copier le message",
+    title: "Comparer les réponses avec la discussion",
+    text: "Des personnes ont publié leur code dans le groupe ? Exportez à nouveau la discussion et ouvrez-la ici. Chaque code est rapproché de la personne qui l'a envoyé.",
+    strictText:
+      "Dans ce salon, un oui ne compte qu'une fois son code publié dans le groupe. Exportez à nouveau la discussion et ouvrez-la ici. Un non compte dans tous les cas.",
+    newer: "Un export plus récent de la même discussion",
+    reading: "Recherche des codes…",
+    found: (n) =>
+      n === 1 ? "1 personne l'a dit dans la discussion." : `${n} personnes l'ont dit dans la discussion.`,
+    confirmed: (when) => `l'a dit dans la discussion (${when})`,
+    unconfirmed: "a répondu, mais pas dans la discussion",
+    conflict: (when) =>
+      `a donné deux réponses différentes, dont une dans la discussion (${when}). La plus discrète compte.`,
+    caution:
+      "Vérifiez que vous voyez aussi ces messages dans la discussion. Dans un export WhatsApp, un long message peut être écrit pour en imiter plusieurs.",
+  },
+  witness: {
+    same: (since) =>
+      `L'autre copie de la discussion correspond à la vôtre : depuis le ${since}, rien n'a été ajouté sous votre nom.`,
+    differs: (n, since) =>
+      n === 1
+        ? `Attention : depuis le ${since}, l'autre copie a 1 message sous votre nom que la vôtre n'a pas. Sauf si vous l'avez supprimé de votre téléphone, demandez pourquoi avant de dire oui.`
+        : `Attention : depuis le ${since}, l'autre copie a ${n} messages sous votre nom que la vôtre n'a pas. Sauf si vous les avez supprimés de votre téléphone, demandez pourquoi avant de dire oui.`,
+    missing: (n) =>
+      n === 1
+        ? "1 de vos messages n'est que dans votre copie. Il est peut-être récent, ou supprimé de l'autre côté."
+        : `${n} de vos messages ne sont que dans votre copie. Ils sont peut-être récents, ou supprimés de l'autre côté.`,
+    unclear: "Votre copie de vos messages et l'autre copie diffèrent trop pour être comparées une à une.",
+    short: "Votre export commence trop tard pour comparer vos messages avec l'autre copie.",
+    stranger: (name) => `Votre export n'a aucun message texte de ${name}. Avez-vous choisi le bon nom ?`,
+    earlier: "Avant cette date, les deux copies diffèrent trop pour être comparées.",
+  },
   weekdays: ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"],
   weekdaysShort: ["lun", "mar", "mer", "jeu", "ven", "sam", "dim"],
   sourceNote: (messages, from, to) => `Source : ${messages} messages dans cet export, du ${from} au ${to}.`,
@@ -208,6 +249,7 @@ export const fr: Strings = {
   report: {
     title: (n) => `La forme de ${n} personnes`,
     findings: "Constats",
+    shielded: "Sans description : cette personne n'a pas répondu, ou serait facile à reconnaître.",
     cards: "Cartes à partager",
     cardsText: "Faites sur cet appareil. Chacune est une image de 1080 × 1350.",
     save: "Enregistrer en PNG",
@@ -241,7 +283,7 @@ export const fr: Strings = {
       ],
       [
         "Le rapport s'ouvre",
-        "Les personnes qui ont dit non ne figurent dans aucune statistique. Celles qui l'ont demandé, ou qui n'ont pas répondu, apparaissent comme « Membre A ».",
+        "Les personnes qui ont dit non ne figurent dans aucune statistique. Celles qui l'ont demandé, ou qui n'ont pas répondu, apparaissent comme « Membre A ». Rien de personnel n'est dit sur celles qui n'ont pas répondu.",
       ],
     ],
   },
@@ -249,8 +291,10 @@ export const fr: Strings = {
     title: "Limites, en toute franchise",
     items: [
       "Le verrou est une promesse que cette page tient. La personne qui a l'export a déjà les messages et pourrait utiliser un autre outil.",
-      "La preuve montre que quelqu'un a la discussion, pas de quel membre il s'agit. Un membre pourrait répondre sous le nom d'un autre.",
+      "La preuve montre que quelqu'un a la discussion, pas de quel membre il s'agit. Sans le code dit dans la discussion, un membre pourrait répondre sous le nom d'un autre.",
       "Une personne arrivée tard a peut-être trop peu d'historique pour passer. Environ la moitié doit correspondre. La personne qui a créé le salon peut toujours la retirer à la main.",
+      "Sur WhatsApp, un long message peut imiter le code de quelqu'un d'autre dans l'export. Les personnes de la discussion le verraient, donc vérifiez là-bas.",
+      "La comparaison de vos messages repère un export modifié. Elle ne peut rien contre une personne qui utilise une copie modifiée de ce site.",
       "Dans un petit groupe, on peut deviner qui est « Membre A ».",
       "Un membre discret lit peut-être tout. Les exports ne contiennent pas d'accusés de lecture, donc le rapport ne prétend jamais le savoir.",
       "Une réponse est un message envoyé dans les 10 minutes après celui de quelqu'un d'autre. Deux conversations en même temps peuvent se mélanger.",
@@ -261,7 +305,7 @@ export const fr: Strings = {
   prior: {
     title: "Ce sur quoi il s'appuie",
     novelty:
-      "Dans nos recherches (refaites en décembre 2026), nous n'avons trouvé aucun outil qui vérifie l'appartenance au groupe en résumant l'historique partagé des messages, ce qui est une observation et non la preuve qu'il n'en existe pas.",
+      "Dans nos recherches (refaites en décembre 2026), nous n'avons trouvé aucun outil qui vérifie l'appartenance au groupe en résumant l'historique partagé des messages, ou qui laisse les membres comparer leurs propres messages avec l'autre copie, ce qui est une observation et non la preuve qu'il n'en existe pas.",
     items: [
       [
         "Les applications de statistiques de discussion, très nombreuses, comme ",
@@ -300,6 +344,18 @@ export const fr: Strings = {
         " (2009).",
       ],
       ["Son test de tendance vient de ", "Mann", "https://doi.org/10.2307/1907187", " (1945) et de Kendall."],
+      [
+        "Dire un code dans la discussion suit l'idée des ",
+        "preuves de Keybase",
+        "https://keybase.io/blog/keybase-proofs-for-mastodon-and-everyone",
+        ", qui relient une identité à un compte en publiant depuis ce compte.",
+      ],
+      [
+        "La comparaison de deux copies utilise la réconciliation d'ensembles, comme dans ",
+        "What's the Difference?",
+        "https://doi.org/10.1145/2018436.2018462",
+        " d'Eppstein, Goodrich, Uyeda et Varghese (2011).",
+      ],
     ],
   },
   privacy: {
@@ -322,6 +378,7 @@ export const fr: Strings = {
           "Un code par membre : une empreinte SHA-256 du sel et du nom.",
           "La réponse donnée pour chaque code : oui, non ou anonyme.",
           "128 nombres qui résument l'historique, brouillés avec le sel. Les nouvelles réponses leur sont comparées, et le serveur ne les donne jamais.",
+          "Pour les groupes de 64 personnes au plus, un résumé des messages de chaque membre, brouillé avec le sel. Pour le serveur il ressemble au hasard, et il permet aux membres de vérifier l'autre copie.",
           "Le nombre de oui nécessaires, le nombre de membres et la date de fin du salon.",
           "Une empreinte de la clé qui permet de supprimer le salon.",
         ],
@@ -331,7 +388,7 @@ export const fr: Strings = {
         [
           "La personne qui a créé le salon peut le supprimer à tout moment. Tout ce qui le concerne est effacé aussitôt.",
           "Après 7 jours, un salon ne peut plus être ouvert. Ses données sont effacées dès que quelqu'un crée un autre salon.",
-          "Pour limiter les abus, le serveur compte combien de salons une adresse réseau ouvre par jour, sous une empreinte qui change chaque jour. Les comptes des jours passés sont effacés dès que quelqu'un crée un salon.",
+          "Pour limiter les abus, le serveur compte combien de salons une adresse réseau ouvre et combien de réponses elle envoie par jour, sous une empreinte qui change chaque jour. Les comptes des jours passés sont effacés dès que quelqu'un crée un salon.",
         ],
       ],
       [

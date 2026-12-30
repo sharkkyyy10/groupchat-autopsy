@@ -1,0 +1,72 @@
+{
+  "what": "Comparing a member's own messages with the uploader's copy.",
+  "table": {
+    "about": "Share of 2000 random tables that give back every difference, by number of differences. No table gave a wrong one.",
+    "complete": {
+      "1": 1,
+      "5": 0.9995,
+      "10": 0.997,
+      "20": 0.987,
+      "30": 0.9645,
+      "40": 0.9355,
+      "50": 0.7685
+    }
+  },
+  "chats": {
+    "about": "60 synthetic chats of 600 messages per row, by number of messages forged under one name. exactCount: warned with the right number of messages the member's copy lacks. tooDifferent: told that the copies can't be compared.",
+    "sameHistory": {
+      "0": {
+        "matches": 60,
+        "exactCount": 0,
+        "tooDifferent": 0
+      },
+      "1": {
+        "matches": 0,
+        "exactCount": 60,
+        "tooDifferent": 0
+      },
+      "5": {
+        "matches": 0,
+        "exactCount": 60,
+        "tooDifferent": 0
+      },
+      "20": {
+        "matches": 0,
+        "exactCount": 60,
+        "tooDifferent": 0
+      },
+      "100": {
+        "matches": 0,
+        "exactCount": 0,
+        "tooDifferent": 60
+      }
+    },
+    "memberLostOnePercent": {
+      "0": {
+        "matches": 17,
+        "exactCount": 43,
+        "tooDifferent": 0
+      },
+      "1": {
+        "matches": 0,
+        "exactCount": 60,
+        "tooDifferent": 0
+      },
+      "5": {
+        "matches": 0,
+        "exactCount": 60,
+        "tooDifferent": 0
+      },
+      "20": {
+        "matches": 0,
+        "exactCount": 60,
+        "tooDifferent": 0
+      },
+      "100": {
+        "matches": 0,
+        "exactCount": 0,
+        "tooDifferent": 60
+      }
+    }
+  }
+}

@@ -2,6 +2,7 @@
 // test fails when a committed file no longer matches.
 import { writeFileSync } from "node:fs";
 import { elements, HASHES, minhash, overlap } from "../src/consent/minhash.ts";
+import { CELLS, decode, examine, toggle, witness } from "../src/consent/witness.ts";
 import { parseText } from "../src/parse/detect.ts";
 import type { Message } from "../src/parse/types.ts";
 import { applyChoices } from "../src/stats/chat.ts";
@@ -121,9 +122,73 @@ export function driftResults() {
 const analyzeBonds = (messages: Message[]) =>
   fadingBonds(applyChoices(messages, { out: [], hidden: {} }), "Ada");
 
+/** How well the comparison of two copies finds messages somebody added under a member's name. */
+export async function witnessResults() {
+  const SALT = "AAECAwQFBgcICQoLDA0ODw";
+  const next = mulberry32(77);
+  const ROUNDS = 2000;
+  const decoded = (size: number) => {
+    let complete = 0;
+    for (let i = 0; i < ROUNDS; i++) {
+      const table = new Uint32Array(CELLS * 2);
+      const keys = new Set<number>();
+      while (keys.size < size) keys.add(next());
+      for (const key of keys) toggle(table, key);
+      const found = decode(table);
+      if (found && !(found.length === size && found.every((k) => keys.has(k)))) throw new Error("wrong keys");
+      if (found) complete++;
+    }
+    return complete / ROUNDS;
+  };
+  const CHATS = 60;
+  const verdicts = async (forged: number, loss: number) => {
+    const count = { matches: 0, exactCount: 0, tooDifferent: 0 };
+    for (let seed = 1; seed <= CHATS; seed++) {
+      const chat = randomChat(seed, 600);
+      const name = (chat.find((m) => m.kind === "text") as Message).author;
+      const last = (chat[chat.length - 1] as Message).t;
+      const added = Array.from(
+        { length: forged },
+        (_, i): Message => ({ t: last, author: name, text: `words never said, number ${i}`, kind: "text" }),
+      );
+      const uploader = (await parseText(exportAs("ios", [...chat, ...added]))).messages;
+      // The member's phone writes another format, and may have lost part of the chat.
+      const member = (await parseText(exportAs("android", lose(chat, loss, seed)))).messages;
+      const own = new Set(member.filter((m) => m.author === name).map((m) => m.text));
+      const lost = new Set(
+        chat.filter((m) => m.author === name && m.kind === "text" && !own.has(m.text)).map((m) => m.text),
+      ).size;
+      const finding = examine(member, SALT, name, witness(uploader, SALT, [name])[0] as string);
+      if (finding?.verdict === "same") count.matches++;
+      else if (finding?.verdict === "differs" && finding.foreign === forged + lost) count.exactCount++;
+      else if (finding?.verdict === "unclear") count.tooDifferent++;
+      else throw new Error(`unexpected ${JSON.stringify(finding)}`);
+    }
+    return count;
+  };
+  const rows = async (loss: number) => {
+    const out: Record<string, Awaited<ReturnType<typeof verdicts>>> = {};
+    for (const forged of [0, 1, 5, 20, 100]) out[forged] = await verdicts(forged, loss);
+    return out;
+  };
+  return {
+    what: "Comparing a member's own messages with the uploader's copy.",
+    table: {
+      about: `Share of ${ROUNDS} random tables that give back every difference, by number of differences. No table gave a wrong one.`,
+      complete: Object.fromEntries([1, 5, 10, 20, 30, 40, 50].map((n) => [n, decoded(n)])),
+    },
+    chats: {
+      about: `${CHATS} synthetic chats of 600 messages per row, by number of messages forged under one name. exactCount: warned with the right number of messages the member's copy lacks. tooDifferent: told that the copies can't be compared.`,
+      sameHistory: await rows(0),
+      memberLostOnePercent: await rows(0.01),
+    },
+  };
+}
+
 export const files: Record<string, () => unknown> = {
   "proof.json": proofResults,
   "drift.json": driftResults,
+  "witness.json": witnessResults,
 };
 
 export const render = (data: unknown): string => `${JSON.stringify(data, null, 2)}\n`;

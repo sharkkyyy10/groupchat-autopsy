@@ -23,9 +23,11 @@ describe("interface strings", () => {
     const same = english
       .filter(([k, v]) => v.length > 12 && !/^https:/.test(v) && french.get(k) === v)
       .map(([k]) => k);
-    // A title of a paper stays in its language.
+    // The titles of papers stay in their language.
     expect(same).toEqual(
-      [".prior.items.0.1", ".prior.items.4.1"].filter((k) => (french.get(k) as string).length > 12),
+      [".prior.items.0.1", ".prior.items.4.1", ".prior.items.8.1"].filter(
+        (k) => (french.get(k) as string).length > 12,
+      ),
     );
   });
 });

@@ -42,6 +42,7 @@ function findings(report: Report): HTMLElement {
           "article",
           { class: "finding", style: `--chip:${memberColour(who)}` },
           h("h3", {}, m.name),
+          m.shielded && h("p", { class: "soft" }, t().report.shielded),
           ...insights
             .filter((i) => i.who === who)
             .map((i) => h("p", { class: i.tone }, phrase(i, report, lang()))),

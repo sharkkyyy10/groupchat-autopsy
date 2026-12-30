@@ -21,8 +21,11 @@ const METRIC: Record<Exclude<RoleId, "ghost">, (m: MemberReport, i: number, r: R
   essayist: (m) => m.wordsPerMessage,
 };
 
-/** Ratios of a handful of messages are noise, so a role needs at least 10 messages and 1% of the chat. */
-export const eligible = (m: MemberReport): boolean => m.messages >= 10 && m.share >= 0.01;
+/**
+ * Ratios of a handful of messages are noise, so a role needs at least 10 messages and 1% of the chat. Shielded members
+ * never get one.
+ */
+export const eligible = (m: MemberReport): boolean => !m.shielded && m.messages >= 10 && m.share >= 0.01;
 
 /**
  * Gives each role to the member with the highest percentile. Ties go to the first name in order, a role nobody shows
@@ -32,7 +35,9 @@ export function assignRoles(report: Report): Role[] {
   const roles: Role[] = [];
   for (const role of ROLES) {
     if (role === "ghost") {
-      const quiet = report.members.flatMap((m, who) => (m.quiet ? [{ who, value: m.messages }] : []));
+      const quiet = report.members.flatMap((m, who) =>
+        m.quiet && !m.shielded ? [{ who, value: m.messages }] : [],
+      );
       const ghost = quiet.sort((a, b) => a.value - b.value || a.who - b.who)[0];
       if (ghost) roles.push({ role, ...ghost, percentile: 1 });
       continue;
