@@ -19,8 +19,16 @@ test("the README quotes the committed results", () => {
   expect(readme).toContain(`20% less likely every quarter | ${percent(fadingSlowly.listed)} |`);
   expect(readme).toContain(`(false alarms) | ${percent(stable.listed)} |`);
 
+  const { sameHistory, memberLostOnePercent: lost } = results("witness").chats;
+  const all = { matches: 0, exactCount: 60, tooDifferent: 0 };
+  for (const rows of [sameHistory, lost]) for (const n of [1, 5, 20]) expect(rows[n]).toEqual(all);
+  for (const rows of [sameHistory, lost]) expect(rows[100].tooDifferent).toBe(60);
+  expect(readme).toContain(
+    `| None | ${sameHistory[0].matches} match | ${lost[0].matches} match, ${lost[0].exactCount} warned about their own lost messages |`,
+  );
+
   const { megabytes, messages, seconds, peakMemoryMegabytes } = results("speed");
   expect(readme).toContain(
-    `${megabytes} MB and ${count(messages)} messages took ${seconds.read} s to read, ${seconds.sign} s to sign and ${seconds.report} s to analyse, with a memory peak of ${count(peakMemoryMegabytes)} MB`,
+    `${megabytes} MB and ${count(messages)} messages took ${seconds.read} s to read, ${seconds.sign} s to sign, ${seconds.sketch} s to sketch and ${seconds.report} s to analyse, with a memory peak of ${count(peakMemoryMegabytes)} MB`,
   );
 });

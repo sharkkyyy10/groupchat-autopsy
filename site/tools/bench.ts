@@ -3,6 +3,7 @@
 import { writeFileSync } from "node:fs";
 import { cpus } from "node:os";
 import { minhash } from "../src/consent/minhash.ts";
+import { witness } from "../src/consent/witness.ts";
 import { type ByteStream, parseStream } from "../src/parse/detect.ts";
 import type { Message } from "../src/parse/types.ts";
 import { analyze } from "../src/stats/report.ts";
@@ -50,13 +51,15 @@ const seconds = async <T>(work: () => T | Promise<T>): Promise<[T, number]> => {
 const { stream, bytes } = largeChat();
 const [parsed, read] = await seconds(() => parseStream(stream));
 const [, sign] = await seconds(() => minhash(parsed.messages, "AAECAwQFBgcICQoLDA0ODw"));
+const people = [...new Set(parsed.messages.map((m) => m.author))];
+const [, sketch] = await seconds(() => witness(parsed.messages, "AAECAwQFBgcICQoLDA0ODw", people));
 const [result, report] = await seconds(() => analyze(parsed.messages, { out: [], hidden: {} }, "Ada"));
 const data = {
   what: "One run on a synthetic export just under the size limit, in Node on one core.",
   machine: `${cpus()[0]?.model.trim()}, Node ${process.versions.node}`,
   megabytes: Math.round(bytes / 1024 / 1024),
   messages: result.report.messages,
-  seconds: { read, sign, report },
+  seconds: { read, sign, sketch, report },
   peakMemoryMegabytes: Math.round(process.resourceUsage().maxRSS / 1024),
 };
 writeFileSync(new URL("../../results/speed.json", import.meta.url), `${JSON.stringify(data, null, 2)}\n`);

@@ -4,9 +4,10 @@
   "megabytes": 195,
   "messages": 3160000,
   "seconds": {
-    "read": 11.8,
-    "sign": 13.8,
-    "report": 29.8
+    "read": 9,
+    "sign": 11.4,
+    "sketch": 8.7,
+    "report": 28.9
   },
-  "peakMemoryMegabytes": 2891
+  "peakMemoryMegabytes": 2892
 }
