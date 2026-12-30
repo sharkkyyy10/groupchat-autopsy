@@ -46,7 +46,7 @@ The proof shows that someone has the chat, not which member they are. The chat i
 
 ### Cross-examination: is that really what I wrote?
 
-Whoever uploads the export could have edited it. So the uploader's browser also reduces each member's messages to a sketch of 1,736 bytes, for groups of up to 64 people. A member's browser makes the same sketch from their own export and combines the two. Everything both copies hold cancels out, and what is left counts the messages that only one side has. The member is warned before they answer.
+Whoever uploads the export could have edited it. So the uploader's browser also reduces each member's messages to a sketch of 2,312 bytes, for the 256 people who wrote most. A member's browser makes the same sketch from their own export and combines the two. Everything both copies hold cancels out, and what is left counts the messages that only one side has. The member is warned before they answer.
 
 The sketch is an invertible Bloom lookup table without counters. To the server it looks like random numbers: it shows neither the text, nor how much someone wrote, nor when.
 
@@ -54,7 +54,7 @@ Measured on 60 synthetic chats of 600 messages per row ([results/witness.json](r
 
 | Messages forged under one name | Both have the same history | The member's copy lost 1% |
 |---|---|---|
-| None | 60 match | 17 match, 43 warned about their own lost messages |
+| None | 60 match | 15 match, 45 warned about their own lost messages |
 | 1, 5 or 20 | 60 of 60 warned, with the exact number | 60 of 60 warned, with the exact number |
 | 100 | 60 of 60 told that the copies differ too much | 60 of 60 told that the copies differ too much |
 
@@ -74,21 +74,20 @@ Measured on 400 synthetic groups per row ([results/drift.json](results/drift.jso
 
 ### Large exports
 
-A synthetic export of 195 MB and 3,160,000 messages took 9 s to read, 11.4 s to sign, 8.7 s to sketch and 28.9 s to analyse, with a memory peak of 2,892 MB ([results/speed.json](results/speed.json)). That was one run in Node on a laptop with an Intel i7-11850H. A phone will be slower and may run out of memory on a file that large.
+A synthetic export of 195 MB and 3,160,000 messages took 14.9 s to read, 13.2 s to sign, 11.3 s to sketch and 35.4 s to analyse, with a memory peak of 2,907 MB ([results/speed.json](results/speed.json)). That was one run in Node on a laptop with an Intel i7-11850H. A phone will be slower and may run out of memory on a file that large.
 
 ## Honest limits
 
 - The lock is a promise this page keeps. Whoever holds the export already has the messages and could use another tool.
 - The proof shows that someone has the chat, not which member they are. Without its code in the chat, an answer could come from another member.
-- In a WhatsApp export, one long message can be typed to look like several, and so like someone else's code. The people in the chat would see it, so check there. Telegram exports don't have this weakness.
+- In a WhatsApp export from Android, one long message can be typed to look like several, and so like someone else's code. The people in the chat would see it, so check there. Telegram exports don't have this weakness. In iPhone exports the site tells typed lines apart by their line ends, which has only been tested on synthetic files.
 - Cross-examination catches an edited export file. It can't catch an uploader who runs a changed copy of this site.
-- A forged message that repeats something the member did write is not noticed.
 - Someone who joined late may hold too little of the history to pass, because about half of it has to match. The uploader can still leave them out by hand.
 - In a small group, people may guess who "Member A" is.
 - Exports hold no read receipts, so the report never claims to know who reads in silence.
 - An answer means a message within 10 minutes of someone else's, or an explicit reply. Two conversations at once can be mixed up.
 - The jokes card shows phrases of two to four words from the chat. Look at it before you share it.
-- In groups of more than 256 people, only the 256 who write most are invited. The others are left out.
+- In groups of more than 1,500 people, only the 1,500 who write most are invited. The others are left out.
 - The accuracy figures above come from synthetic chats. No real conversation was used.
 
 ## Privacy

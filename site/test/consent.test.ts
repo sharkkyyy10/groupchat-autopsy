@@ -122,14 +122,14 @@ describe("choices", () => {
   it("use a threshold of 60%, and never one person", () => {
     expect([2, 3, 5, 6, 10].map(defaultThreshold)).toEqual([2, 2, 3, 4, 6]);
   });
-  it("invite the 256 most active members of a very large group", () => {
-    const large = Array.from({ length: 300 }, (_, i) => ({
-      name: `m${String(i).padStart(3, "0")}`,
+  it("invite the 1,500 most active members of a very large group", () => {
+    const large = Array.from({ length: 1544 }, (_, i) => ({
+      name: `m${String(i).padStart(4, "0")}`,
       messages: i,
     }));
     const list = invited(large);
-    expect(list).toHaveLength(256);
-    expect(list[0]).toBe("m044");
+    expect(list).toHaveLength(1500);
+    expect(list[0]).toBe("m0044");
   });
 });
 

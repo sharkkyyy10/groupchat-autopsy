@@ -1,6 +1,6 @@
 import type { RoomView } from "../consent/client.ts";
 import { type Ticket, vault } from "../consent/room.ts";
-import { answers, sealBook } from "../consent/seal.ts";
+import { answers, mergeSeals, sealBook } from "../consent/seal.ts";
 import { day, time } from "../format.ts";
 import { lang, t } from "../i18n.ts";
 import { fill, h } from "./dom.ts";
@@ -61,7 +61,7 @@ export function sealCheck(
         fill(status, h("p", { class: "error" }, t().otherChat));
         return;
       }
-      ticket.seals = found;
+      ticket.seals = mergeSeals(ticket.seals ?? [], found);
       vault.save(ticket);
       fill(status, s.found(found.length));
       changed();

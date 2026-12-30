@@ -33,7 +33,7 @@ export const fr: Strings = {
   alias: (letter) => `Membre ${letter}`,
   roomErrors: {
     gone: "Ce salon n'existe plus. Il a été supprimé, ou ses 7 jours sont écoulés.",
-    limit: "Ce réseau a atteint la limite du jour : 20 nouveaux salons ou 200 réponses. Réessayez demain.",
+    limit: "Ce réseau a atteint la limite du jour : 20 nouveaux salons ou 2 000 réponses. Réessayez demain.",
     mismatch:
       "Votre export ne correspond pas à ce groupe. Ouvrez l'export de la même discussion, avec tout l'historique que vous avez.",
     rejected: "Le serveur a refusé la demande. Rechargez la page et réessayez.",
@@ -135,7 +135,7 @@ export const fr: Strings = {
     conflict: (when) =>
       `a donné deux réponses différentes, dont une dans la discussion (${when}). La plus discrète compte.`,
     caution:
-      "Vérifiez que vous voyez aussi ces messages dans la discussion. Dans un export WhatsApp, un long message peut être écrit pour en imiter plusieurs.",
+      "Vérifiez que vous voyez aussi ces messages dans la discussion. Dans un export WhatsApp fait sur Android, un long message peut être écrit pour en imiter plusieurs.",
   },
   witness: {
     same: (since) =>
@@ -293,7 +293,7 @@ export const fr: Strings = {
       "Le verrou est une promesse que cette page tient. La personne qui a l'export a déjà les messages et pourrait utiliser un autre outil.",
       "La preuve montre que quelqu'un a la discussion, pas de quel membre il s'agit. Sans le code dit dans la discussion, un membre pourrait répondre sous le nom d'un autre.",
       "Une personne arrivée tard a peut-être trop peu d'historique pour passer. Environ la moitié doit correspondre. La personne qui a créé le salon peut toujours la retirer à la main.",
-      "Sur WhatsApp, un long message peut imiter le code de quelqu'un d'autre dans l'export. Les personnes de la discussion le verraient, donc vérifiez là-bas.",
+      "Dans un export WhatsApp fait sur Android, un long message peut imiter le code de quelqu'un d'autre. Les personnes de la discussion le verraient, donc vérifiez là-bas. Les exports d'iPhone et de Telegram montrent la différence.",
       "La comparaison de vos messages repère un export modifié. Elle ne peut rien contre une personne qui utilise une copie modifiée de ce site.",
       "Dans un petit groupe, on peut deviner qui est « Membre A ».",
       "Un membre discret lit peut-être tout. Les exports ne contiennent pas d'accusés de lecture, donc le rapport ne prétend jamais le savoir.",
@@ -378,7 +378,7 @@ export const fr: Strings = {
           "Un code par membre : une empreinte SHA-256 du sel et du nom.",
           "La réponse donnée pour chaque code : oui, non ou anonyme.",
           "128 nombres qui résument l'historique, brouillés avec le sel. Les nouvelles réponses leur sont comparées, et le serveur ne les donne jamais.",
-          "Pour les groupes de 64 personnes au plus, un résumé des messages de chaque membre, brouillé avec le sel. Pour le serveur il ressemble au hasard, et il permet aux membres de vérifier l'autre copie.",
+          "Un résumé des messages de chaque membre, brouillé avec le sel, pour les 256 membres qui ont le plus écrit. Pour le serveur il ressemble au hasard, et il permet aux membres de vérifier l'autre copie.",
           "Le nombre de oui nécessaires, le nombre de membres et la date de fin du salon.",
           "Une empreinte de la clé qui permet de supprimer le salon.",
         ],

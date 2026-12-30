@@ -39,14 +39,14 @@ describe("rooms", () => {
 
   it.each([
     ["one member", { members: [hash(1)] }],
-    ["too many members", { members: Array.from({ length: 257 }, (_, i) => hash(i)) }],
+    ["too many members", { members: Array.from({ length: 1501 }, (_, i) => hash(i)) }],
     ["a plain name", { members: ["Ann", hash(2)] }],
     ["duplicates", { members: [hash(1), hash(1)] }],
     ["a threshold of one", { members, threshold: 1 }],
     ["a threshold above the group", { members, threshold: 5 }],
     ["a short signature", { members, minhash: [1, 2] }],
     ["broken JSON", "{"],
-    ["an oversized body", `"${"x".repeat(40_000)}"`],
+    ["an oversized body", `"${"x".repeat(1_100_000)}"`],
   ])("are refused with %s", async (_, body) => {
     expect((await call("POST", "/api/rooms", body)).status).toBe(400);
   });
@@ -124,7 +124,7 @@ describe("rooms", () => {
   });
 
   it("keep one sketch per member, for those who know the room and the member", async () => {
-    const witnesses = members.map((_, i) => String(i).repeat(2315));
+    const witnesses = members.map((_, i) => String(i).repeat(3083));
     const { id, adminKey } = await room({ witnesses });
     expect((await call("GET", `/api/rooms/${id}/witness/${hash(2)}`)).body).toEqual({
       witness: witnesses[1],
@@ -143,17 +143,17 @@ describe("rooms", () => {
   });
 
   it.each([
-    ["too few", ["a".repeat(2315)]],
-    ["the wrong size", members.map(() => "a".repeat(2314))],
-    ["other characters", members.map(() => "é".repeat(2315))],
+    ["too few", ["a".repeat(3083)]],
+    ["the wrong size", members.map(() => "a".repeat(3082))],
+    ["other characters", members.map(() => "é".repeat(3083))],
     ["no list", "x"],
   ])("refuse sketches that are %s", async (_, witnesses) => {
     expect((await call("POST", "/api/rooms", { members, witnesses })).status).toBe(400);
   });
 
-  it("take at most 200 answers a day per address", async () => {
+  it("take at most 2,000 answers a day per address", async () => {
     const { id } = await room();
-    for (let i = 0; i < 200; i++) await consent(id, hash(99), "in");
+    for (let i = 0; i < 2000; i++) await consent(id, hash(99), "in");
     expect((await consent(id, hash(1), "in")).status).toBe(429);
     expect(
       (
@@ -188,7 +188,7 @@ describe("rooms", () => {
       duplex: "half",
     } as RequestInit);
     expect((await edgeFetch(edge.env, request)).status).toBe(400);
-    expect(sent).toBeLessThan(30);
+    expect(sent).toBeLessThan(80);
   });
 
   it("answer with headers that forbid framing, sniffing and other origins", async () => {
@@ -196,5 +196,16 @@ describe("rooms", () => {
     expect(headers.get("x-content-type-options")).toBe("nosniff");
     expect(headers.get("content-security-policy")).toContain("frame-ancestors 'none'");
     expect(headers.get("cross-origin-resource-policy")).toBe("same-origin");
+  });
+
+  it("hold a group of 1,500, with sketches for 256 of them", async () => {
+    const large = Array.from({ length: 1500 }, (_, i) => hash(i + 1));
+    const witnesses = large.map((_, i) => (i < 256 ? "b".repeat(3083) : null));
+    const { id } = await room({ members: large, witnesses });
+    expect((await consent(id, hash(1500), "in")).status).toBe(200);
+    expect((await call("GET", `/api/rooms/${id}/witness/${hash(256)}`)).status).toBe(200);
+    expect((await call("GET", `/api/rooms/${id}/witness/${hash(257)}`)).status).toBe(404);
+    const more = large.map((_, i) => (i < 257 ? "b".repeat(3083) : null));
+    expect((await call("POST", "/api/rooms", { members: large, witnesses: more })).status).toBe(400);
   });
 });

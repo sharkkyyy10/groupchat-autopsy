@@ -211,6 +211,8 @@ function exportField(
     const chosen = file.files?.[0];
     if (!chosen) return fill(note);
     fill(note, s.reading(0));
+    // The worker holds one chat at a time, so an earlier one is gone from here on.
+    session.chat = null;
     try {
       const chat = await session.analyst.run("load", { file: chosen }, (share) =>
         fill(note, s.reading(Math.round(share * 100))),

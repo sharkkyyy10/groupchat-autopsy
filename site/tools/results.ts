@@ -154,10 +154,8 @@ export async function witnessResults() {
       const uploader = (await parseText(exportAs("ios", [...chat, ...added]))).messages;
       // The member's phone writes another format, and may have lost part of the chat.
       const member = (await parseText(exportAs("android", lose(chat, loss, seed)))).messages;
-      const own = new Set(member.filter((m) => m.author === name).map((m) => m.text));
-      const lost = new Set(
-        chat.filter((m) => m.author === name && m.kind === "text" && !own.has(m.text)).map((m) => m.text),
-      ).size;
+      const texts = (list: Message[]) => list.filter((m) => m.author === name && m.kind === "text").length;
+      const lost = texts(chat) - texts(member);
       const finding = examine(member, SALT, name, witness(uploader, SALT, [name])[0] as string);
       if (finding?.verdict === "same") count.matches++;
       else if (finding?.verdict === "differs" && finding.foreign === forged + lost) count.exactCount++;
@@ -175,7 +173,7 @@ export async function witnessResults() {
     what: "Comparing a member's own messages with the uploader's copy.",
     table: {
       about: `Share of ${ROUNDS} random tables that give back every difference, by number of differences. No table gave a wrong one.`,
-      complete: Object.fromEntries([1, 5, 10, 20, 30, 40, 50].map((n) => [n, decoded(n)])),
+      complete: Object.fromEntries([1, 5, 10, 20, 30, 40, 50, 60].map((n) => [n, decoded(n)])),
     },
     chats: {
       about: `${CHATS} synthetic chats of 600 messages per row, by number of messages forged under one name. exactCount: warned with the right number of messages the member's copy lacks. tooDifferent: told that the copies can't be compared.`,

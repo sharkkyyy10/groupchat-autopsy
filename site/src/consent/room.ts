@@ -5,8 +5,8 @@ import type { RoomView } from "./client.ts";
 import { fromBase64Url, memberHash, toBase64Url } from "./hash.ts";
 import { answers, type Seal } from "./seal.ts";
 
-/** The API accepts up to 256 members per room. */
-export const MAX_MEMBERS = 256;
+/** The API accepts up to 1,500 members per room, more than a WhatsApp group officially holds. */
+export const MAX_MEMBERS = 1500;
 
 /** What the uploader's browser remembers about an open room. It stays on that device. */
 export interface Ticket {
@@ -38,14 +38,14 @@ export const defaultThreshold = (members: number): number =>
   Math.max(minThreshold(members), Math.ceil(members * 0.6));
 export const minThreshold = (members: number): number => Math.min(2, members);
 
-/** The members who get a say: all of them, or the 256 most active ones in a larger group. */
-export function invited(members: MemberCount[]): string[] {
-  return [...members]
+/** The members who get a say: all of them, or the 1,500 most active ones in a larger group. */
+export const invited = (members: MemberCount[]): string[] => busiest(members, MAX_MEMBERS).sort(compareNames);
+
+export const busiest = (members: MemberCount[], count: number): string[] =>
+  [...members]
     .sort((a, b) => b.messages - a.messages || compareNames(a.name, b.name))
-    .slice(0, MAX_MEMBERS)
-    .map((m) => m.name)
-    .sort(compareNames);
-}
+    .slice(0, count)
+    .map((m) => m.name);
 
 /** Id, salt and names all sit after the "#", so no server sees them, not even this site's. */
 export function inviteLink(origin: string, { id, salt, names, strict }: Invite): string {
@@ -98,7 +98,7 @@ export async function choicesFrom(
   const asked = new Set(ticket.names);
   const out = [
     ...rows.filter((r) => choice(r.name) === "out" || leftOut.has(r.name)).map((r) => r.name),
-    // Beyond 256 members nobody could ask them, so they are not counted either.
+    // Beyond 1,500 members nobody could ask them, so they are not counted either.
     ...everyone.filter((name) => !asked.has(name)),
   ];
   const gone = new Set(out);

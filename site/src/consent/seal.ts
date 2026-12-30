@@ -60,6 +60,13 @@ export function findSeals(messages: Message[], book: Map<string, Omit<Seal, "t">
   return [...latest.values()];
 }
 
+/** Seals found before stay valid: a shorter export must not make the site forget a no. */
+export function mergeSeals(known: Seal[], found: Seal[]): Seal[] {
+  const latest = new Map(known.map((s) => [s.name, s]));
+  for (const s of found) if (s.t >= (latest.get(s.name)?.t ?? -Infinity)) latest.set(s.name, s);
+  return [...latest.values()];
+}
+
 export interface Answer {
   choice: Choice | null;
   /** The member said it in the chat, from their own account. */

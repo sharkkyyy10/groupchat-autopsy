@@ -72,6 +72,11 @@ describe("cross-examination", () => {
       expect(seen(chat, moved)?.foreign).toBe(0);
     }
   });
+  it("notices a forged message that repeats something the member did write", () => {
+    const again = own[own.length - 1] as Message;
+    expect(seen([...chat, again], chat)).toMatchObject({ verdict: "differs", foreign: 1, missing: 0 });
+    expect(seen(chat, [...chat, again])).toMatchObject({ verdict: "same", foreign: 0, missing: 1 });
+  });
   it("never clears a copy with many forged messages", () => {
     const finding = seen([...chat, ...forged(400)], chat);
     expect(finding?.verdict).toBe("unclear");
@@ -105,7 +110,7 @@ describe("cross-examination", () => {
 it("a sketch hides how much a member wrote and when the chat took place", () => {
   const silent = witness(chat, SALT, ["Nobody"])[0] as string;
   const busy = witness(chat, SALT, [NAME])[0] as string;
-  expect([silent.length, busy.length]).toEqual([2315, 2315]);
+  expect([silent.length, busy.length]).toEqual([3083, 3083]);
   expect(WITNESS_BYTES).toBe(8 + REACH.length * CELLS * 8);
   const header = (s: string) => s.slice(0, 10);
   expect(header(busy)).not.toBe(header(silent));

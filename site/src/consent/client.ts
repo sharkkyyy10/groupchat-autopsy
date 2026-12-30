@@ -61,7 +61,7 @@ export const createRoom = (
   members: string[],
   threshold: number,
   minhash: number[],
-  witnesses?: string[],
+  witnesses?: (string | null)[],
 ): Promise<CreatedRoom> => call("POST", "/api/rooms", { members, threshold, minhash, witnesses });
 
 /** The uploader's sketch of one member's messages, or null when the room has none. */

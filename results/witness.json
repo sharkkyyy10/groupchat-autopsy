@@ -4,12 +4,13 @@
     "about": "Share of 2000 random tables that give back every difference, by number of differences. No table gave a wrong one.",
     "complete": {
       "1": 1,
-      "5": 0.9995,
-      "10": 0.997,
-      "20": 0.987,
-      "30": 0.9645,
-      "40": 0.9355,
-      "50": 0.7685
+      "5": 1,
+      "10": 0.9995,
+      "20": 0.9965,
+      "30": 0.9875,
+      "40": 0.9785,
+      "50": 0.959,
+      "60": 0.928
     }
   },
   "chats": {
@@ -43,8 +44,8 @@
     },
     "memberLostOnePercent": {
       "0": {
-        "matches": 17,
-        "exactCount": 43,
+        "matches": 15,
+        "exactCount": 45,
         "tooDifferent": 0
       },
       "1": {

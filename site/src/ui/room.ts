@@ -1,7 +1,7 @@
 import { deleteRoom, RoomError, type RoomView, readRoom } from "../consent/client.ts";
 import { fromBase64Url } from "../consent/hash.ts";
 import { choicesFrom, inviteLink, poll, type Ticket, vault } from "../consent/room.ts";
-import { answers, countYes } from "../consent/seal.ts";
+import { type Answer, answers, countYes } from "../consent/seal.ts";
 import { t } from "../i18n.ts";
 import type { Page } from "../router.ts";
 import type { ChatSummary } from "../workers/protocol.ts";
@@ -90,12 +90,12 @@ export const roomPage: Page = (leaving) => {
       if (!view || deleted || leaving.aborted) return;
       seals.update(view);
       // Counted here and not taken from the server, which doesn't know what was said in the chat.
-      const yes = countYes(await answers(ticket, view.consents));
-      if (yes < view.threshold) {
+      const all = await answers(ticket, view.consents);
+      if (countYes(all) < view.threshold) {
         fill(top, h("h1", {}, s.roomLocked), h("p", { class: "lede" }, s.roomLockedText));
         fill(
           body,
-          lockedView(ticket, view, yes, () => room.check(), remove, seals.element),
+          lockedView(ticket, view, all, () => room.check(), remove, seals.element),
         );
         return;
       }
@@ -160,12 +160,13 @@ export const roomPage: Page = (leaving) => {
 function lockedView(
   ticket: Ticket,
   view: RoomView,
-  yes: number,
+  all: Map<string, Answer>,
   check: () => Promise<void>,
   remove: HTMLElement,
   seals: HTMLElement,
 ): HTMLElement {
   const s = t();
+  const yes = countYes(all);
   const url = inviteLink(location.origin, ticket);
   const field = h("input", { id: "invite", readonly: true, value: url, onfocus: () => field.select() });
   const copy = h("button", { type: "button", class: "primary" }, s.copy);
@@ -185,7 +186,8 @@ function lockedView(
     { type: "button", onclick: () => void navigator.share({ text: s.shareText, url }).catch(() => {}) },
     s.share,
   );
-  const everyoneAnswered = view.consents.length === view.memberCount;
+  // In a strict room somebody may still have to say their yes in the chat.
+  const everyoneAnswered = [...all.values()].every((a) => a.choice !== null);
 
   return h(
     "div",

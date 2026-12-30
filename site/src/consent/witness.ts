@@ -12,13 +12,13 @@ import { sha256Head } from "./sha256.ts";
  * and don't show how much a member wrote.
  */
 export const PARTS = 3;
-export const CELLS = 72;
+export const CELLS = 96;
 const PART = CELLS / PARTS;
 const DAY = 86_400_000;
 /** How far back each sketch reaches, in days. Members who joined late or have a shorter export use a later one. */
 export const REACH = [Infinity, 365, 90] as const;
-/** The server accepts sketches for groups up to this size; larger ones would make the request too big. */
-export const MAX_WITNESSED = 64;
+/** Sketches per room. In a larger group the members who wrote most get one. */
+export const MAX_WITNESSED = 256;
 const HEADER = 8;
 export const WITNESS_BYTES = HEADER + REACH.length * CELLS * 8;
 
@@ -89,11 +89,25 @@ function said(messages: Message[], salt: string): Map<string, Said[]> {
   return by;
 }
 
-/** The sketch of one period. A sentence written twice counts once. */
+/**
+ * One key per message. The second and later times a sentence was written get keys of their own, so a table shows how
+ * often it was written, without depending on the order.
+ */
+function numbered(list: Said[]): Set<number> {
+  const times = new Map<number, number>();
+  const keys = new Set<number>();
+  for (const { key } of list) {
+    const n = times.get(key) ?? 0;
+    times.set(key, n + 1);
+    keys.add(n === 0 ? key : spread(key ^ Math.imul(n, 0x2c1b3c6d)));
+  }
+  return keys;
+}
+
+/** The sketch of one period. */
 function sketch(list: Said[], from: number, to: number): Table {
   const table = new Uint32Array(CELLS * 2);
-  for (const key of new Set(list.filter((s) => s.t >= from && s.t < to).map((s) => s.key)))
-    toggle(table, key);
+  for (const key of numbered(list.filter((s) => s.t >= from && s.t < to))) toggle(table, key);
   return table;
 }
 
@@ -167,7 +181,7 @@ export function examine(messages: Message[], salt: string, name: string, sealed:
     earlierUnclear: false,
   };
   if (!own) return finding;
-  const mine = new Set(own.map((s) => s.key));
+  const mine = numbered(own);
   const begins = span(messages).from;
   const periods = starts(from, to);
   let tried = false;

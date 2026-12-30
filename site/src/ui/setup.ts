@@ -1,6 +1,6 @@
 import { createRoom, deleteRoom, RoomError, sendChoice } from "../consent/client.ts";
 import { fromBase64Url, memberHash, newSalt, randomBase64Url } from "../consent/hash.ts";
-import { defaultThreshold, invited, MAX_MEMBERS, minThreshold, vault } from "../consent/room.ts";
+import { busiest, defaultThreshold, invited, MAX_MEMBERS, minThreshold, vault } from "../consent/room.ts";
 import { MAX_WITNESSED } from "../consent/witness.ts";
 import { t } from "../i18n.ts";
 import { go } from "../router.ts";
@@ -28,8 +28,10 @@ async function openRoom(
   const signature = await session.analyst.run("sign", { salt });
   if (!signature) throw new TooShort();
   const hashes = await Promise.all(names.map((name) => memberHash(salt, name)));
-  const witnesses =
-    names.length <= MAX_WITNESSED ? await session.analyst.run("witness", { salt, names }) : undefined;
+  const sketched = busiest(session.chat?.members ?? [], MAX_WITNESSED).filter((name) => names.includes(name));
+  const sketches = await session.analyst.run("witness", { salt, names: sketched });
+  const byName = new Map(sketched.map((name, i) => [name, sketches[i] as string]));
+  const witnesses = names.map((name) => byName.get(name) ?? null);
   const room = await createRoom(hashes, threshold, signature, witnesses);
   try {
     if (me !== null) await sendChoice(room.id, await memberHash(salt, me), "in", signature);

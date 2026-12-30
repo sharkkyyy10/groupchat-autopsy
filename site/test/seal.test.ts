@@ -2,7 +2,15 @@ import { describe, expect, it } from "vitest";
 import type { Choice } from "../src/consent/client.ts";
 import { memberHash } from "../src/consent/hash.ts";
 import { choicesFrom, inviteLink, readInvite, type Ticket } from "../src/consent/room.ts";
-import { answers, countYes, findSeals, sealBook, sealCode, sealMessage } from "../src/consent/seal.ts";
+import {
+  answers,
+  countYes,
+  findSeals,
+  mergeSeals,
+  sealBook,
+  sealCode,
+  sealMessage,
+} from "../src/consent/seal.ts";
 import { parseText } from "../src/parse/detect.ts";
 import { pickInsights } from "../src/stats/insights.ts";
 import { buildReport } from "../src/stats/report.ts";
@@ -59,6 +67,29 @@ describe("seals in the chat", () => {
       `2026-01-07 10:00 Bo: ${sealMessage(await code("Bo", "out"))}`,
     ]);
     expect(found).toEqual([{ name: "Bo", choice: "out", t: Date.UTC(2026, 0, 7, 10) }]);
+  });
+  it("are remembered when a shorter export no longer has them", () => {
+    const no = { name: "Bo", choice: "out" as Choice, t: 5 };
+    const yes = { name: "Bo", choice: "in" as Choice, t: 3 };
+    const cy = { name: "Cy", choice: "in" as Choice, t: 4 };
+    expect(mergeSeals([no], [])).toEqual([no]);
+    expect(mergeSeals([no], [yes, cy])).toEqual([no, cy]);
+    expect(mergeSeals([yes], [no])).toEqual([no]);
+  });
+  it("cannot be forged by typing a line break into an iPhone export", async () => {
+    const line = (time: string, text: string) => `[06/01/2026, ${time}] ${text}`;
+    const seal = sealMessage(await code("Bo", "in"));
+    const real = Array.from({ length: 12 }, (_, i) => line(`10:${10 + i}:00`, `Cy: note ${i}`));
+    const text = [...real, `${line("11:00:00", "Cy: look")}\n${line("11:01:00", `Bo: ${seal}`)}\nmore`].join(
+      "\r\n",
+    );
+    const { messages } = await parseText(`${text}\r\n${line("12:00:00", "Ann: ok")}\r\n`);
+    expect(findSeals(messages, await sealBook(ticket))).toEqual([]);
+    expect(messages.map((m) => m.author)).toEqual([...real.map(() => "Cy"), "Cy", "Ann"]);
+    expect(messages[12]?.text).toBe(`look\n${line("11:01:00", `Bo: ${seal}`)}\nmore`);
+    // Two files with different line ends, glued together, must still be read whole.
+    const mixed = `${real.join("\r\n")}\r\n${real.join("\n")}\n`;
+    expect((await parseText(mixed)).messages).toHaveLength(24);
   });
   it("survive a real export", async () => {
     const text = `[06/01/2026, 10:00:00] Bo: \u200e${sealMessage(await code("Bo", "anon"))}\n[13/01/2026, 10:00:00] Cy: ok`;

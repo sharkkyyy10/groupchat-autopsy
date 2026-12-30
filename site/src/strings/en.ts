@@ -30,7 +30,7 @@ export const en = {
   alias: (letter: string) => `Member ${letter}`,
   roomErrors: {
     gone: "This room no longer exists. It was deleted, or its 7 days are over.",
-    limit: "This network has reached today's limit of 20 new rooms or 200 answers. Try again tomorrow.",
+    limit: "This network has reached today's limit of 20 new rooms or 2,000 answers. Try again tomorrow.",
     mismatch:
       "Your export doesn't match this group. Open the export of the same group chat, with as much of its history as you have.",
     rejected: "The server refused the request. Reload the page and try again.",
@@ -131,7 +131,7 @@ export const en = {
     conflict: (when: string) =>
       `gave two different answers, one of them in the chat (${when}). The more private one counts.`,
     caution:
-      "Check that you see these messages in the chat too. In a WhatsApp export, one long message can be typed to look like several.",
+      "Check that you see these messages in the chat too. In a WhatsApp export from Android, one long message can be typed to look like several.",
   },
   witness: {
     same: (since: string) =>
@@ -292,7 +292,7 @@ export const en = {
       "The lock is a promise this page keeps. Whoever holds the export already has the messages and could use another tool.",
       "The proof shows that someone has the chat, not which member they are. Without the code said in the chat, a member could answer under another member's name.",
       "Someone who joined late may hold too little of the history to pass. About half of it has to match. The creator can still leave them out by hand.",
-      "On WhatsApp, a long message can be typed to look like someone else's code in the export. The people in the chat would see it, so check there.",
+      "In a WhatsApp export from Android, a long message can be typed to look like someone else's code. The people in the chat would see it, so check there. iPhone and Telegram exports show the difference.",
       "The comparison of your messages catches an edited export file. It can't catch an uploader who runs a changed copy of this site.",
       "In a small group, people may guess who “Member A” is.",
       "A quiet member may read everything. Exports hold no read receipts, so the report never claims to know.",
@@ -377,7 +377,7 @@ export const en = {
           "One code per member: a SHA-256 hash of the salt and the name.",
           "The answer given for each code: in, out or anonymous.",
           "128 numbers that sketch the chat's history, scrambled with the salt. New answers are compared with them, and the server never gives them out.",
-          "For groups of up to 64 people, a sketch of each member's messages, scrambled with the salt. It looks random to the server, and lets members check the uploader's copy.",
+          "A sketch of each member's messages, scrambled with the salt, for the 256 members who wrote most. It looks random to the server, and lets members check the uploader's copy.",
           "How many people must say yes, how many members there are, and when the room ends.",
           "A hash of the key that lets the creator delete the room.",
         ],

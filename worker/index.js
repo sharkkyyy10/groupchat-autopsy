@@ -9,12 +9,12 @@
 const HEX64 = /^[0-9a-f]{64}$/;
 const ROOM_ID = /^[A-Za-z0-9_-]{16}$/;
 const ROOM_TTL_S = 7 * 24 * 3600;
-const MAX_MEMBERS = 256;
+const MAX_MEMBERS = 1500;
 const MAX_BODY = 32 * 1024;
-const MAX_ROOM_BODY = 192 * 1024; // a new room also carries sketches
-const ANSWERS_PER_IP_PER_DAY = 200;
-const MAX_WITNESSED = 64;
-const WITNESS = /^[A-Za-z0-9_-]{2315}$/; // 1,736 bytes
+const MAX_ROOM_BODY = 1024 * 1024; // a new room also carries sketches
+const ANSWERS_PER_IP_PER_DAY = 2000;
+const MAX_WITNESSED = 256;
+const WITNESS = /^[A-Za-z0-9_-]{3083}$/; // 2,312 bytes
 const ROOMS_PER_IP_PER_DAY = 20;
 const MINHASH_LEN = 128;
 const MINHASH_MAX = 2147483647; // values are in [0, 2^31 - 1)
@@ -130,7 +130,7 @@ async function api(request, env, url) {
     const body = await readJson(request, MAX_ROOM_BODY);
     if (!body) return bad("invalid or oversized JSON");
     const members = body.members;
-    if (!Array.isArray(members) || members.length < 2 || members.length > MAX_MEMBERS) return bad("members must be 2..256 hashes");
+    if (!Array.isArray(members) || members.length < 2 || members.length > MAX_MEMBERS) return bad("members must be 2..1500 hashes");
     if (!members.every((m) => typeof m === "string" && HEX64.test(m))) return bad("members must be hex SHA-256");
     const unique = [...new Set(members)];
     if (unique.length !== members.length) return bad("duplicate member hashes");
@@ -152,11 +152,11 @@ async function api(request, env, url) {
       !(
         Array.isArray(witnesses) &&
         witnesses.length === members.length &&
-        witnesses.length <= MAX_WITNESSED &&
-        witnesses.every((w) => typeof w === "string" && WITNESS.test(w))
+        witnesses.filter((w) => w !== null).length <= MAX_WITNESSED &&
+        witnesses.every((w) => w === null || (typeof w === "string" && WITNESS.test(w)))
       )
     )
-      return bad("witnesses must be one sketch per member, for up to 64 members");
+      return bad("witnesses must be one sketch or null per member, and at most 256 sketches");
 
     const day = Math.floor(now() / 86400);
     const expired = "SELECT id FROM rooms WHERE expires_at < ?1";
@@ -180,10 +180,13 @@ async function api(request, env, url) {
           "INSERT INTO rooms (id, admin_hash, threshold, member_count, expires_at, minhash, min_overlap) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
         )
         .bind(id, adminHash, threshold, unique.length, expires, minhash, minOverlap),
-      ...unique.map((m) => db.prepare("INSERT INTO members (room_id, member_hash) VALUES (?1, ?2)").bind(id, m)),
+      // One statement for all members: D1 limits the statements per request, not the rows.
+      db
+        .prepare("INSERT INTO members (room_id, member_hash) SELECT ?1, value FROM json_each(?2)")
+        .bind(id, JSON.stringify(unique)),
     ];
     if (witnesses) {
-      const rows = JSON.stringify(unique.map((m, i) => [m, witnesses[i]]));
+      const rows = JSON.stringify(unique.map((m, i) => [m, witnesses[i]]).filter((row) => row[1] !== null));
       stmts.push(
         db
           .prepare(
