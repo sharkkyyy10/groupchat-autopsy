@@ -26,7 +26,7 @@
   });
 })();
 
-// The deployed site cannot send a frame-ancestors header, so refuse to run inside another site's frame here.
+// The frame-ancestors header already forbids this. Copies served without that header refuse here.
 if (window.top !== window.self) {
   window.stop();
   document.documentElement.replaceChildren();

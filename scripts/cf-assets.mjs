@@ -11,8 +11,8 @@
 //   node scripts/cf-assets.mjs schema   <schema.sql> <workDir>   (prints statement count)
 //   node scripts/cf-assets.mjs repo-body <name> <description> <private> <out.json>
 import { createHash } from "node:crypto";
-import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { extname, join, relative, sep } from "node:path";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { dirname, extname, join, relative, sep } from "node:path";
 
 const MIME = {
   html: "text/html",
@@ -66,10 +66,13 @@ switch (cmd) {
   case "manifest": {
     const [assetDir, workDir] = args;
     if (!assetDir || !workDir) fail("usage: manifest <assetDir> <workDir>");
-    const files = walk(assetDir);
+    // _headers holds rules for Cloudflare. It goes into the metadata and is not served as a file.
+    const rules = join(assetDir, "_headers");
+    const files = walk(assetDir).filter((f) => f !== rules);
     if (files.length === 0) fail(`no files in ${assetDir}`);
     if (!files.some((f) => relative(assetDir, f) === "index.html")) fail(`${assetDir}/index.html missing`);
     mkdirSync(join(workDir, "b64"), { recursive: true });
+    if (existsSync(rules)) copyFileSync(rules, join(workDir, "headers.txt"));
     const manifest = {};
     const index = {};
     for (const file of files) {
@@ -133,6 +136,8 @@ switch (cmd) {
         config: { html_handling: "auto-trailing-slash", not_found_handling: "single-page-application" },
       },
     };
+    const rules = join(dirname(out), "headers.txt");
+    if (existsSync(rules)) meta.assets.config._headers = readFileSync(rules, "utf8");
     writeFileSync(out, JSON.stringify(meta));
     break;
   }
