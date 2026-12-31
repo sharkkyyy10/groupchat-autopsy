@@ -30,4 +30,28 @@ export function fill(el: Element, ...children: Child[]): void {
   append(el, children);
 }
 
+/** A button that copies text and says so. When the browser refuses, `field` is selected to copy by hand. */
+export function copyButton(
+  label: string,
+  copied: string,
+  field: HTMLInputElement | HTMLTextAreaElement,
+  props: Props = {},
+): HTMLButtonElement {
+  const button = h("button", { type: "button", ...props }, label);
+  button.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(field.value);
+    } catch {
+      field.focus();
+      field.select();
+      return;
+    }
+    button.textContent = copied;
+    setTimeout(() => {
+      button.textContent = label;
+    }, 2000);
+  });
+  return button;
+}
+
 export const link = (href: string, text: string): HTMLAnchorElement => h("a", { href }, text);

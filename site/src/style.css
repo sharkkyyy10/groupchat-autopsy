@@ -636,8 +636,12 @@ thead th {
   font: 500 13px var(--mono);
   fill: var(--ink);
 }
-.seal-check {
+.seal-check,
+.leave-out {
   max-width: 44rem;
+}
+.leave-out p {
+  padding-top: 12px;
 }
 .seal-check .stack {
   padding-top: 12px;

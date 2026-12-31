@@ -48,6 +48,7 @@ export const en = {
     `This is a very large group. The ${n} most active people are invited and everyone else is left out.`,
   tooFew: "A group needs at least two people who wrote something.",
   tooShort: "This chat has too few messages to tell its members from strangers.",
+  replacesRoom: "Creating a new room deletes the one you have open, together with its answers.",
   createRoom: "Create the invite link",
   creating: "Creating the room…",
   otherFile: "Use another file",

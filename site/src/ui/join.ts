@@ -5,15 +5,15 @@ import { sealCode, sealMessage } from "../consent/seal.ts";
 import type { Finding } from "../consent/witness.ts";
 import { day, int } from "../format.ts";
 import { lang, t } from "../i18n.ts";
-import type { Page } from "../router.ts";
-import { fill, h, link } from "./dom.ts";
+import { type Page, refresh } from "../router.ts";
+import { copyButton, fill, h, link } from "./dom.ts";
+import { explain, TooShort } from "./errors.ts";
 import { session } from "./session.ts";
-import { explainRoom, TooShort } from "./setup.ts";
 
 export const joinPage: Page = (leaving) => {
   const s = t();
   // Opening another invite in the same tab only changes the part after "#".
-  addEventListener("hashchange", () => dispatchEvent(new PopStateEvent("popstate")), { signal: leaving });
+  addEventListener("hashchange", refresh, { signal: leaving });
   const invite = readInvite(location.hash);
   if (!invite)
     return h(
@@ -58,16 +58,11 @@ export const joinPage: Page = (leaving) => {
 /** The message that turns an answer into one only this member could have given. */
 function sealNote(code: string, needed: boolean): HTMLElement {
   const s = t();
-  const text = sealMessage(code);
-  const field = h("input", { id: "seal", readonly: true, value: text, onfocus: () => field.select() });
-  const copy = h("button", { type: "button", class: "primary" }, s.seal.copy);
-  copy.addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(text);
-      copy.textContent = s.copied;
-    } catch {
-      field.focus();
-    }
+  const field = h("input", {
+    id: "seal",
+    readonly: true,
+    value: sealMessage(code),
+    onfocus: () => field.select(),
   });
   return h(
     "div",
@@ -75,7 +70,7 @@ function sealNote(code: string, needed: boolean): HTMLElement {
     h("h3", {}, needed ? s.seal.sayNeeded : s.seal.say),
     h("p", {}, s.seal.sayText),
     h("p", {}, h("label", { for: "seal" }, s.seal.message), field),
-    copy,
+    copyButton(s.seal.copy, s.copied, field, { class: "primary" }),
   );
 }
 
@@ -184,7 +179,7 @@ function form(invite: Invite, done: (code: string) => void): HTMLElement {
       await sendChoice(invite.id, hash, choice, signature);
       done(await sealCode(invite.salt, invite.id, hash, choice));
     } catch (error) {
-      fill(status, h("p", { class: "error" }, explainRoom(error)));
+      fill(status, h("p", { class: "error" }, explain(error)));
       send.disabled = error instanceof RoomError && error.reason === "gone";
     }
   });
@@ -211,12 +206,10 @@ function exportField(
     const chosen = file.files?.[0];
     if (!chosen) return fill(note);
     fill(note, s.reading(0));
-    // The worker holds one chat at a time, so an earlier one is gone from here on.
-    session.chat = null;
     try {
-      const chat = await session.analyst.run("load", { file: chosen }, (share) =>
-        fill(note, s.reading(Math.round(share * 100))),
-      );
+      const chat = await session.load(chosen, (share) => {
+        if (file.files?.[0] === chosen) fill(note, s.reading(Math.round(share * 100)));
+      });
       const signed = await session.analyst.run("sign", { salt });
       // A newer choice may have arrived while this one was being read.
       if (file.files?.[0] !== chosen) return;
@@ -225,7 +218,7 @@ function exportField(
       fill(note, s.joinExportReady(int(chat.messages, lang())));
       ready();
     } catch (error) {
-      fill(note, h("p", { class: "error" }, explainRoom(error)));
+      if (file.files?.[0] === chosen) fill(note, h("p", { class: "error" }, explain(error)));
     }
   });
   const element = h(

@@ -51,6 +51,7 @@ export const fr: Strings = {
     `C'est un très grand groupe. Les ${n} personnes les plus actives sont invitées, les autres ne sont pas comptées.`,
   tooFew: "Il faut au moins deux personnes qui ont écrit quelque chose.",
   tooShort: "Cette discussion a trop peu de messages pour distinguer ses membres des inconnus.",
+  replacesRoom: "Créer un nouveau salon supprime celui que vous avez ouvert, avec ses réponses.",
   createRoom: "Créer le lien d'invitation",
   creating: "Création du salon…",
   otherFile: "Prendre un autre fichier",

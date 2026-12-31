@@ -134,6 +134,28 @@ describe("choices", () => {
 });
 
 describe("polling", () => {
+  it("shows the room again after an error, even when nothing changed", async () => {
+    vi.useFakeTimers();
+    let online = true;
+    const seen: string[] = [];
+    const room = poll({
+      read: async () => {
+        if (!online) throw new Error("offline");
+        return { consents: [] } as unknown as RoomView;
+      },
+      onView: () => seen.push("view"),
+      onError: () => seen.push("error"),
+    });
+    await room.check();
+    online = false;
+    await room.check();
+    online = true;
+    await room.check();
+    await room.check();
+    expect(seen).toEqual(["view", "error", "view"]);
+    room.stop();
+    vi.useRealTimers();
+  });
   it("backs off while nothing changes and speeds up again on a change", async () => {
     vi.useFakeTimers();
     let consents = 0;

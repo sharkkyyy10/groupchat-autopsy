@@ -33,11 +33,15 @@ function missing(): HTMLElement {
   return h("div", { class: "wrap stack" }, h("h1", {}, t().notFound), h("p", {}, link("/", t().home)));
 }
 
+const main = h("main", { id: "main", tabindex: "-1" });
 let leave = new AbortController();
+let shown = "";
 
-function render(main: HTMLElement): void {
+/** Draws the current page again from scratch. */
+export function refresh(): void {
   leave.abort();
   leave = new AbortController();
+  shown = location.pathname;
   const page = pages[location.pathname.replace(/\/+$/, "") || "/"] ?? missing;
   main.replaceChildren(page(leave.signal));
 }
@@ -45,25 +49,34 @@ function render(main: HTMLElement): void {
 /** Shows another page without reloading, which keeps the chat in memory. */
 export function go(path: string): void {
   history.pushState(null, "", path);
-  dispatchEvent(new PopStateEvent("popstate"));
+  refresh();
   scrollTo(0, 0);
-  document.getElementById("main")?.focus();
+  main.focus();
 }
+
+/** Links to a section of the page fire this event too. They must not wipe a form or a chat that is already open. */
+const navigated = () => {
+  if (location.pathname !== shown) refresh();
+};
 
 export function start(app: HTMLElement): void {
   const s = t();
   document.documentElement.lang = lang();
-  const main = h("main", { id: "main", tabindex: "-1" });
   const other = lang() === "fr" ? "en" : "fr";
   const language = h("button", { type: "button", class: "plain", lang: other }, s.language);
   language.addEventListener("click", () => {
     setLang(other);
-    removeEventListener("popstate", refresh);
     start(app);
   });
-  const refresh = () => render(main);
+  const skip = h("a", { class: "skip", href: "#main" }, s.skip);
+  // An invite sits after the "#", so following this link would replace it.
+  skip.addEventListener("click", (event) => {
+    event.preventDefault();
+    main.focus();
+    main.scrollIntoView();
+  });
   app.replaceChildren(
-    h("a", { class: "skip", href: "#main" }, s.skip),
+    skip,
     h(
       "header",
       { class: "wrap bar" },
@@ -80,8 +93,8 @@ export function start(app: HTMLElement): void {
     main,
     h("footer", { class: "wrap foot" }, h("p", {}, s.footer)),
   );
-  addEventListener("popstate", refresh);
-  render(main);
+  addEventListener("popstate", navigated);
+  refresh();
   // The page is built by script, so the browser could not jump to the section by itself.
   if (/^#[\w-]+$/.test(location.hash)) document.querySelector(location.hash)?.scrollIntoView();
 }

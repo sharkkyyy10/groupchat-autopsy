@@ -1,4 +1,4 @@
-import { createRoom, deleteRoom, RoomError, sendChoice } from "../consent/client.ts";
+import { createRoom, deleteRoom, sendChoice } from "../consent/client.ts";
 import { fromBase64Url, memberHash, newSalt, randomBase64Url } from "../consent/hash.ts";
 import { busiest, defaultThreshold, invited, MAX_MEMBERS, minThreshold, vault } from "../consent/room.ts";
 import { MAX_WITNESSED } from "../consent/witness.ts";
@@ -6,18 +6,14 @@ import { t } from "../i18n.ts";
 import { go } from "../router.ts";
 import type { ChatSummary } from "../workers/protocol.ts";
 import { fill, h } from "./dom.ts";
-import { describeChat, explain } from "./intake.ts";
+import { explain, TooShort } from "./errors.ts";
+import { describeChat } from "./intake.ts";
 import { session } from "./session.ts";
 
-/** The chat has too few different messages to tell members from strangers. */
-export class TooShort extends Error {}
-
-export const explainRoom = (error: unknown): string => {
-  if (error instanceof TooShort) return t().tooShort;
-  return error instanceof RoomError ? t().roomErrors[error.reason] : explain(error);
-};
-
-/** Opens a room for this chat, records the uploader's own yes, and stores the export encrypted. */
+/**
+ * Opens a room for this chat, records the uploader's own yes, and stores the export encrypted. A browser holds one
+ * room, so the one before is deleted: without its ticket nobody could delete it any more.
+ */
 async function openRoom(
   names: string[],
   me: string | null,
@@ -39,6 +35,7 @@ async function openRoom(
     await deleteRoom(room.id, room.adminKey).catch(() => {});
     throw error;
   }
+  const before = vault.ticket();
   vault.save({
     id: room.id,
     adminKey: room.adminKey,
@@ -50,6 +47,9 @@ async function openRoom(
     strict,
     signature,
   });
+  session.assign(room.id);
+  // When this fails, the server still deletes the room after 7 days.
+  if (before) await deleteRoom(before.id, before.adminKey).catch(() => {});
   const key = randomBase64Url(32);
   vault.saveKey(key);
   // Without room on the disk the chat still sits in this tab's memory, so a failed save must not stop the room.
@@ -100,6 +100,7 @@ export function setup(chat: ChatSummary, restart: () => void): HTMLElement {
     h("p", {}, h("label", { for: "me" }, s.whoAreYou), who),
     h("p", {}, h("label", { for: "threshold" }, s.yesNeeded), threshold, count),
     h("p", { class: "small" }, s.youCount),
+    vault.ticket() && h("p", { class: "note" }, s.replacesRoom),
     h(
       "div",
       { class: "option" },
@@ -118,7 +119,7 @@ export function setup(chat: ChatSummary, restart: () => void): HTMLElement {
       who.focus();
       return;
     }
-    button.disabled = true;
+    button.disabled = again.disabled = true;
     fill(status, s.creating);
     try {
       await openRoom(
@@ -129,8 +130,8 @@ export function setup(chat: ChatSummary, restart: () => void): HTMLElement {
       );
       go("/room");
     } catch (error) {
-      fill(status, h("p", { class: "error" }, explainRoom(error)));
-      button.disabled = false;
+      fill(status, h("p", { class: "error" }, explain(error)));
+      button.disabled = again.disabled = false;
     }
   });
   return h(

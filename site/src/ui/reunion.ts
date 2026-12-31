@@ -1,7 +1,7 @@
 import { decimal, int } from "../format.ts";
 import { lang, t } from "../i18n.ts";
 import type { FadingBond } from "../stats/drift.ts";
-import { h } from "./dom.ts";
+import { copyButton, h } from "./dom.ts";
 
 const NS = "http://www.w3.org/2000/svg";
 function svg(tag: string, attributes: Record<string, string | number>, text?: string): SVGElement {
@@ -58,14 +58,6 @@ export function reunion(bonds: FadingBond[]): HTMLElement {
       const id = `nudge-${bond.who}`;
       const text = h("textarea", { id, rows: 3 });
       text.value = s.template(bond.name);
-      const copy = h("button", { type: "button" }, s.copy);
-      copy.addEventListener("click", async () => {
-        await navigator.clipboard.writeText(text.value).catch(() => text.select());
-        copy.textContent = t().copied;
-        setTimeout(() => {
-          copy.textContent = s.copy;
-        }, 2000);
-      });
       return h(
         "article",
         { class: "tag" },
@@ -84,7 +76,7 @@ export function reunion(bonds: FadingBond[]): HTMLElement {
           { class: "stack" },
           h("label", { for: id }, s.nudge),
           text,
-          h("div", { class: "row" }, copy),
+          h("div", { class: "row" }, copyButton(s.copy, t().copied, text)),
           h("p", { class: "small" }, s.never),
         ),
       );

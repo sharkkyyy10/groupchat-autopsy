@@ -76,7 +76,7 @@ export interface Answer {
 /**
  * Combines the answers on the server with the seals. When the two disagree the more private one wins, so nobody who
  * answers under another name can expose a member who has spoken. In a strict room an unsealed yes does not count, but an
- * unsealed no still does.
+ * unsealed no still does. Whoever the uploader left out by hand has said no in another way.
  */
 export async function answers(
   ticket: Pick<Ticket, "salt" | "names"> & Partial<Ticket>,
@@ -84,8 +84,10 @@ export async function answers(
 ): Promise<Map<string, Answer>> {
   const sent = new Map(consents.map((c) => [c.memberHash, c.choice]));
   const seals = new Map((ticket.seals ?? []).map((s) => [s.name, s.choice]));
+  const leftOut = new Set(ticket.leftOut);
   const rows = await Promise.all(
     ticket.names.map(async (name): Promise<[string, Answer]> => {
+      if (leftOut.has(name)) return [name, { choice: "out", sealed: false }];
       const remote = sent.get(await memberHash(ticket.salt, name)) ?? null;
       const seal = seals.get(name);
       if (seal === undefined) {

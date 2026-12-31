@@ -1,21 +1,24 @@
+import { RoomError } from "../consent/client.ts";
 import { day, int } from "../format.ts";
 import { lang, t } from "../i18n.ts";
-import type { ParseFailure } from "../parse/types.ts";
-import { AnalystError } from "../workers/client.ts";
 import type { ChatSummary } from "../workers/protocol.ts";
 import { fill, h } from "./dom.ts";
+import { explain } from "./errors.ts";
 import { session } from "./session.ts";
 
-export const DEMO_URL = "/samples/demo-chat.txt";
+export async function fetchDemo(): Promise<Blob> {
+  try {
+    const reply = await fetch("/samples/demo-chat.txt");
+    if (reply.ok) return await reply.blob();
+  } catch {
+    // Explained below, like any other answer that isn't the file.
+  }
+  throw new RoomError("offline");
+}
 
 export function describeChat(chat: ChatSummary): string {
   const l = lang();
   return t().chatFound(int(chat.messages, l), chat.members.length, day(chat.from, l), day(chat.to, l));
-}
-
-export function explain(error: unknown): string {
-  const reason: ParseFailure | "internal" = error instanceof AnalystError ? error.reason : "internal";
-  return t().errors[reason];
 }
 
 /**
@@ -25,7 +28,7 @@ export function explain(error: unknown): string {
 export function intake(options: {
   title: string;
   demo: boolean;
-  onChat: (chat: ChatSummary, file: Blob, demo: boolean) => void;
+  onChat: (chat: ChatSummary) => void;
 }): HTMLElement {
   const s = t();
   const input = h("input", {
@@ -38,10 +41,10 @@ export function intake(options: {
   });
   const status = h("div", { class: "status", role: "status" });
   const choose = h("button", { class: "primary", type: "button", onclick: () => input.click() }, s.choose);
-  const demo = h("button", { type: "button", onclick: () => void loadDemo() }, s.tryDemo);
+  const demo = h("button", { type: "button", onclick: () => void read(fetchDemo) }, s.tryDemo);
   let busy = false;
 
-  const read = async (file: Blob, isDemo: boolean) => {
+  const read = async (open: () => Blob | Promise<Blob>) => {
     if (busy) return;
     busy = true;
     choose.disabled = demo.disabled = true;
@@ -49,12 +52,12 @@ export function intake(options: {
     const label = h("span", { "aria-hidden": "true" }, s.reading(0));
     fill(status, bar, label);
     try {
-      const chat = await session.analyst.run("load", { file }, (share) => {
+      const chat = await session.load(await open(), (share) => {
         bar.value = share;
         label.textContent = s.reading(Math.round(share * 100));
       });
       fill(status, h("p", {}, describeChat(chat)));
-      options.onChat(chat, file, isDemo);
+      options.onChat(chat);
     } catch (error) {
       fill(status, h("p", { class: "error" }, explain(error)));
     } finally {
@@ -63,11 +66,10 @@ export function intake(options: {
       input.value = "";
     }
   };
-  const loadDemo = async () => read(await (await fetch(DEMO_URL)).blob(), true);
 
   input.addEventListener("change", () => {
     const file = input.files?.[0];
-    if (file) void read(file, false);
+    if (file) void read(() => file);
   });
 
   const tag = h(
@@ -96,7 +98,7 @@ export function intake(options: {
     e.preventDefault();
     tag.classList.remove("over");
     const file = e.dataTransfer?.files[0];
-    if (file) void read(file, false);
+    if (file) void read(() => file);
   });
   return tag;
 }

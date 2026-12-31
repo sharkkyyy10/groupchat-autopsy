@@ -4,19 +4,19 @@ import { answers, mergeSeals, sealBook } from "../consent/seal.ts";
 import { day, time } from "../format.ts";
 import { lang, t } from "../i18n.ts";
 import { fill, h } from "./dom.ts";
+import { explain } from "./errors.ts";
 import { session } from "./session.ts";
-import { explainRoom } from "./setup.ts";
 
 /** Lets the uploader open a newer export and see which answers were also given in the chat itself. */
 export function sealCheck(
   ticket: Ticket,
   changed: () => void,
-): { element: HTMLElement; update: (view: RoomView) => void } {
+): { element: HTMLElement; update: (view: RoomView) => Promise<void> } {
   const s = t().seal;
   const list = h("ul", { class: "seals" });
   const status = h("div", { class: "status", role: "status" });
   const update = async ({ consents }: RoomView) => {
-    const all = await answers({ ...ticket, strict: false }, consents);
+    const all = await answers({ ...ticket, strict: false, leftOut: [] }, consents);
     const when = new Map((ticket.seals ?? []).map((x) => [x.name, x.t]));
     const rows = [...all].filter(([name, a]) => name !== ticket.me && a.choice !== null);
     fill(
@@ -62,11 +62,11 @@ export function sealCheck(
         return;
       }
       ticket.seals = mergeSeals(ticket.seals ?? [], found);
-      vault.save(ticket);
+      vault.update(ticket);
       fill(status, s.found(found.length));
       changed();
     } catch (error) {
-      fill(status, h("p", { class: "error" }, explainRoom(error)));
+      fill(status, h("p", { class: "error" }, explain(error)));
     }
   });
   const element = h(
@@ -83,5 +83,5 @@ export function sealCheck(
       h("p", { class: "small" }, s.caution),
     ),
   );
-  return { element, update: (view) => void update(view) };
+  return { element, update };
 }

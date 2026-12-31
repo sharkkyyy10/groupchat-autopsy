@@ -94,10 +94,9 @@ export async function choicesFrom(
   const rows = await Promise.all(
     ticket.names.map(async (name) => ({ name, hash: await memberHash(ticket.salt, name) })),
   );
-  const leftOut = new Set(ticket.leftOut);
   const asked = new Set(ticket.names);
   const out = [
-    ...rows.filter((r) => choice(r.name) === "out" || leftOut.has(r.name)).map((r) => r.name),
+    ...rows.filter((r) => choice(r.name) === "out").map((r) => r.name),
     // Beyond 1,500 members nobody could ask them, so they are not counted either.
     ...everyone.filter((name) => !asked.has(name)),
   ];
@@ -115,51 +114,71 @@ export async function choicesFrom(
 const TICKET = "groupchat-autopsy:room";
 const KEY = "groupchat-autopsy:key";
 
+/** One value in the browser's storage. When storage is blocked it is kept in memory, until the page is left. */
+function slot(storage: () => Storage, key: string) {
+  let memory: string | null = null;
+  return {
+    get(): string | null {
+      if (memory !== null) return memory;
+      try {
+        return storage().getItem(key);
+      } catch {
+        return null;
+      }
+    },
+    set(value: string): void {
+      try {
+        storage().setItem(key, value);
+        memory = null;
+      } catch {
+        memory = value;
+      }
+    },
+    remove(): void {
+      memory = null;
+      try {
+        storage().removeItem(key);
+      } catch {
+        // Nothing was stored.
+      }
+    },
+  };
+}
+const ticketSlot = slot(() => localStorage, TICKET);
+const keySlot = slot(() => sessionStorage, KEY);
+
 /** The room ticket survives closing the tab; the key that decrypts the stored export does not. */
 export const vault = {
   ticket(): Ticket | null {
     try {
-      const ticket = JSON.parse(localStorage.getItem(TICKET) ?? "null") as Ticket | null;
+      const ticket = JSON.parse(ticketSlot.get() ?? "null") as Ticket | null;
       if (ticket && ticket.expiresAt * 1000 > Date.now()) return ticket;
-      localStorage.removeItem(TICKET);
     } catch {
-      // Storage is blocked or damaged: there is no room to return to.
+      // The ticket is damaged: there is no room to return to.
     }
+    ticketSlot.remove();
     return null;
   },
-  save(ticket: Ticket): void {
-    try {
-      localStorage.setItem(TICKET, JSON.stringify(ticket));
-    } catch {
-      // Without storage the room still works until this tab closes.
-    }
+  save: (ticket: Ticket): void => ticketSlot.set(JSON.stringify(ticket)),
+  /** Saves a change, unless the room was deleted or replaced in the meantime. */
+  update(ticket: Ticket): void {
+    if (vault.ticket()?.id === ticket.id) vault.save(ticket);
   },
-  key: (): string | null => {
-    try {
-      return sessionStorage.getItem(KEY);
-    } catch {
-      return null;
-    }
-  },
-  saveKey(key: string): void {
-    try {
-      sessionStorage.setItem(KEY, key);
-    } catch {
-      // The key then only lives in memory.
-    }
-  },
-  clear(): void {
-    try {
-      localStorage.removeItem(TICKET);
-      sessionStorage.removeItem(KEY);
-    } catch {
-      // Nothing was stored.
-    }
+  key: (): string | null => keySlot.get(),
+  saveKey: (key: string): void => keySlot.set(key),
+  /** Forgets this room. Returns false, and leaves everything alone, when another room has taken its place. */
+  clear(id: string): boolean {
+    const now = vault.ticket();
+    if (now && now.id !== id) return false;
+    ticketSlot.remove();
+    keySlot.remove();
+    return true;
   },
 };
 
 export interface PollOptions {
   read: () => Promise<RoomView>;
+  /** Called when the room has changed, and when it can be read again after an error. */
   onView: (view: RoomView) => void;
   onError: (error: unknown) => void;
   /** Milliseconds; the wait grows by half each time nothing changed, up to `slowest`. */
@@ -188,6 +207,7 @@ export function poll({ read, onView, onError, fastest = 10_000, slowest = 60_000
     } catch (error) {
       if (stopped) return;
       wait = Math.min(slowest, wait * 1.5);
+      last = "";
       onError(error);
     }
   };
