@@ -18,12 +18,19 @@ interface Pending {
 
 /** Talks to the analysis worker. The chat lives in the worker; the page only gets summaries and reports. */
 export class Analyst {
-  private readonly worker = new Worker(new URL("./analyze.worker.ts", import.meta.url), { type: "module" });
+  private worker: Worker | null = null;
   private readonly pending = new Map<number, Pending>();
   private next = 1;
+  private readonly lost: () => void;
 
-  constructor() {
-    this.worker.addEventListener("message", ({ data }: MessageEvent<Reply>) => {
+  /** `lost` is called when the worker fails and takes the chat with it. The next request starts a new worker. */
+  constructor(lost: () => void = () => {}) {
+    this.lost = lost;
+  }
+
+  private start(): Worker {
+    const worker = new Worker(new URL("./analyze.worker.ts", import.meta.url), { type: "module" });
+    worker.addEventListener("message", ({ data }: MessageEvent<Reply>) => {
       const job = this.pending.get(data.id);
       if (!job) return;
       if ("progress" in data) {
@@ -35,10 +42,14 @@ export class Analyst {
       else job.resolve(data.value);
     });
     // The worker itself failed, for example by running out of memory.
-    this.worker.addEventListener("error", () => {
+    worker.addEventListener("error", () => {
+      if (worker !== this.worker) return;
+      this.close();
+      this.lost();
       for (const job of this.pending.values()) job.reject(new AnalystError("internal"));
       this.pending.clear();
     });
+    return worker;
   }
 
   run<K extends Op>(
@@ -49,11 +60,13 @@ export class Analyst {
     const id = this.next++;
     return new Promise((resolve, reject) => {
       this.pending.set(id, { resolve: resolve as (value: unknown) => void, reject, progress });
+      this.worker ??= this.start();
       this.worker.postMessage({ id, op, input });
     });
   }
 
   close(): void {
-    this.worker.terminate();
+    this.worker?.terminate();
+    this.worker = null;
   }
 }

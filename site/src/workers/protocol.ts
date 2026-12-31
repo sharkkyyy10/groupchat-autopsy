@@ -24,9 +24,12 @@ export interface Operations {
   save: { input: { key: Uint8Array<ArrayBuffer> }; output: null };
   /** Loads the export saved earlier, or null when there is none this key can open. */
   restore: { input: { key: Uint8Array<ArrayBuffer> }; output: ChatSummary | null };
+  /** Drops the loaded chat and the saved copy. */
   forget: { input: null; output: null };
   /** The chat's salted signature for the proof of shared history, or null when the chat is too short. */
   sign: { input: { salt: string }; output: number[] | null };
+  /** Whether the loaded chat is the one with this signature. */
+  matches: { input: { salt: string; signature: number[] }; output: boolean };
   /** One sketch per member, so each of them can check the uploader's copy of their messages. */
   witness: { input: { salt: string; names: string[] }; output: string[] };
   /** Compares the loaded export with the uploader's sketch of one member. */
